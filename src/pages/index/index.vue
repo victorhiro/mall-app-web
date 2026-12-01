@@ -107,7 +107,10 @@
         </view>
         <text class="title clamp">{{ item.name }}</text>
         <text class="title2 clamp">{{ item.subTitle }}</text>
-        <text class="price">￥{{ item.flashPromotionPrice || item.price }}</text>
+        <view class="price-row">
+          <text class="price-unit">¥</text>
+          <text class="price">{{ item.flashPromotionPrice || item.price }}</text>
+        </view>
       </view>
     </view>
 
@@ -132,7 +135,10 @@
             <image :src="item.pic" mode="aspectFill"></image>
             <text class="title clamp">{{ item.name }}</text>
             <text class="title2 clamp">{{ item.subTitle }}</text>
-            <text class="price">￥{{ item.price }}</text>
+            <view class="price-row">
+              <text class="price-unit">¥</text>
+              <text class="price">{{ item.price }}</text>
+            </view>
           </view>
         </view>
       </scroll-view>
@@ -161,7 +167,10 @@
         <view class="txt">
           <text class="title clamp">{{ item.name }}</text>
           <text class="title2">{{ item.subTitle }}</text>
-          <text class="price">￥{{ item.price }}</text>
+          <view class="price-row">
+            <text class="price-unit">¥</text>
+            <text class="price">{{ item.price }}</text>
+          </view>
         </view>
       </view>
     </view>
@@ -188,7 +197,10 @@
         </view>
         <text class="title clamp">{{ item.name }}</text>
         <text class="title2 clamp">{{ item.subTitle }}</text>
-        <text class="price">￥{{ item.price }}</text>
+        <view class="price-row">
+          <text class="price-unit">¥</text>
+          <text class="price">{{ item.price }}</text>
+        </view>
       </view>
     </view>
     <uni-load-more :status="loadingType"></uni-load-more>
@@ -538,7 +550,82 @@ page {
 /* #endif */
 
 .m-t {
-  margin-top: 16rpx;
+  margin-top: 20rpx;
+}
+
+/* 秒杀专区头部条 */
+.flash-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx 30rpx;
+  background: linear-gradient(135deg, #E8402A 0%, #c0321f 100%);
+  border-radius: 20rpx 20rpx 0 0;
+  margin: 20rpx 20rpx 0;
+
+  .flash-icon {
+    width: 44rpx;
+    height: 44rpx;
+    margin-right: 16rpx;
+    flex-shrink: 0;
+  }
+
+  .flash-left {
+    display: flex;
+    align-items: center;
+    gap: 16rpx;
+  }
+
+  .flash-title {
+    font-size: 32rpx;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .flash-next {
+    font-size: 22rpx;
+    color: rgba(255,255,255,0.7);
+  }
+
+  .flash-countdown {
+    display: flex;
+    align-items: center;
+    gap: 6rpx;
+  }
+
+  .countdown-label {
+    font-size: 22rpx;
+    color: rgba(255,255,255,0.8);
+    margin-right: 4rpx;
+  }
+
+  .countdown-block {
+    width: 48rpx;
+    height: 44rpx;
+    background: rgba(0,0,0,0.3);
+    border-radius: 8rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    text {
+      font-size: 26rpx;
+      font-weight: 700;
+      color: #fff;
+    }
+  }
+
+  .countdown-sep {
+    font-size: 24rpx;
+    color: rgba(255,255,255,0.9);
+    font-weight: 700;
+  }
+}
+
+.flash-products {
+  margin: 0 20rpx 0;
+  border-radius: 0 0 20rpx 20rpx;
+  box-shadow: 0 8rpx 24rpx rgba(232,64,42,0.12);
 }
 
 /* 搜索头部 - 覆盖在轮播图上方 */
@@ -551,8 +638,8 @@ page {
   padding: 0 30rpx;
   padding-top: calc(var(--status-bar-height) + 16rpx);
   box-sizing: border-box;
-  /* 粉色渐变背景 */
-  background: linear-gradient(135deg, #fa436a 0%, #ff6b6b 100%);
+  /* 深珊瑚红渐变背景 */
+  background: linear-gradient(135deg, #E8402A 0%, #c0321f 100%);
 }
 
 .search-wrapper {
@@ -760,13 +847,15 @@ page {
     image {
       width: 300rpx;
       height: 300rpx;
-      border-radius: 6rpx;
+      border-radius: 16rpx;
+      box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.08);
     }
 
     .title {
       font-size: $font-lg;
+      font-weight: 500;
       color: $font-color-dark;
-      line-height: 80rpx;
+      line-height: 72rpx;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -775,14 +864,30 @@ page {
     .title2 {
       font-size: $font-sm;
       color: $font-color-light;
-      line-height: 40rpx;
+      line-height: 36rpx;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    .price {
+    .price-row {
+      display: flex;
+      align-items: baseline;
+      margin-top: 4rpx;
+    }
+
+    .price-unit {
+      font-size: 22rpx;
       color: $uni-color-primary;
+      font-weight: 600;
+      margin-right: 2rpx;
+    }
+
+    .price {
+      font-size: 36rpx;
+      font-weight: 700;
+      color: $uni-color-primary;
+      line-height: 1;
     }
   }
 }
@@ -841,14 +946,14 @@ page {
 .guess-section {
   display: flex;
   flex-wrap: wrap;
-  padding: 0 30rpx;
+  padding: 20rpx 24rpx;
   background: #fff;
 
   .guess-item {
     display: flex;
     flex-direction: column;
     width: 48%;
-    padding-bottom: 40rpx;
+    padding-bottom: 32rpx;
 
     &:nth-child(2n + 1) {
       margin-right: 4%;
@@ -858,33 +963,35 @@ page {
   .image-wrapper {
     width: 100%;
     height: 330rpx;
-    border-radius: 3px;
+    border-radius: 16rpx;
     overflow: hidden;
+    box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.08);
 
     image {
       width: 100%;
       height: 100%;
-      opacity: 1;
     }
   }
 
   .image-wrapper-brand {
     width: 100%;
     height: 150rpx;
-    border-radius: 3px;
+    border-radius: 12rpx;
     overflow: hidden;
+    background: #fafafa;
+    border: 1rpx solid #f0f0f0;
 
     image {
       width: 100%;
       height: 100%;
-      opacity: 1;
     }
   }
 
   .title {
     font-size: $font-lg;
+    font-weight: 500;
     color: $font-color-dark;
-    line-height: 80rpx;
+    line-height: 72rpx;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -893,14 +1000,28 @@ page {
   .title2 {
     font-size: $font-sm;
     color: $font-color-light;
-    line-height: 40rpx;
+    line-height: 36rpx;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
+  .price-row {
+    display: flex;
+    align-items: baseline;
+    margin-top: 8rpx;
+  }
+
+  .price-unit {
+    font-size: 22rpx;
+    color: $uni-color-primary;
+    font-weight: 600;
+    margin-right: 2rpx;
+  }
+
   .price {
-    font-size: $font-lg;
+    font-size: 36rpx;
+    font-weight: 700;
     color: $uni-color-primary;
     line-height: 1;
   }
@@ -909,33 +1030,34 @@ page {
 .hot-section {
   display: flex;
   flex-wrap: wrap;
-  padding: 0 30rpx;
+  padding: 0 24rpx;
   background: #fff;
 
   .guess-item {
     display: flex;
     flex-direction: row;
     width: 100%;
-    padding-bottom: 40rpx;
+    padding-bottom: 32rpx;
   }
 
   .image-wrapper {
     width: 30%;
     height: 250rpx;
-    border-radius: 3px;
+    border-radius: 16rpx;
     overflow: hidden;
+    box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.08);
 
     image {
       width: 100%;
       height: 100%;
-      opacity: 1;
     }
   }
 
   .title {
     font-size: $font-lg;
+    font-weight: 500;
     color: $font-color-dark;
-    line-height: 80uprpx;
+    line-height: 72rpx;
   }
 
   .title2 {
@@ -948,17 +1070,32 @@ page {
     display: block;
   }
 
-  .price {
-    font-size: $font-lg;
+  .price-row {
+    display: flex;
+    align-items: baseline;
+    margin-top: 8rpx;
+  }
+
+  .price-unit {
+    font-size: 22rpx;
     color: $uni-color-primary;
-    line-height: 80rpx;
+    font-weight: 600;
+    margin-right: 2rpx;
+  }
+
+  .price {
+    font-size: 36rpx;
+    font-weight: 700;
+    color: $uni-color-primary;
+    line-height: 1;
   }
 
   .txt {
     width: 70%;
     display: flex;
     flex-direction: column;
-    padding-left: 40rpx;
+    padding-left: 32rpx;
+    justify-content: center;
   }
 }
 </style>

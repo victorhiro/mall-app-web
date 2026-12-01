@@ -56,7 +56,7 @@
   },
   /* 小程序特有相关 */
   "mp-weixin": {
-    "appid": "wx89f2e44c834bb7c9",
+    "appid": "wx86bd1ae1291c3900",
     "setting": {
       "urlCheck": false
     },

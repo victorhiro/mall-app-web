@@ -1,32 +1,33 @@
 <template>
   <view class="container">
     <view class="user-section">
-      <image class="bg" src="/static/user-bg.jpg"></image>
-      <!-- #ifdef MP -->
-      <view class="mp-nav-btns">
-        <text class="yticon icon-shezhi nav-btn" @click="handleNavTo('/pages/set/set')"></text>
-        <text class="yticon icon-icon-- nav-btn" @click="handleNavToNotice"></text>
+    <!-- 渐变背景，替代外部图片依赖 -->
+    <!-- #ifdef MP -->
+    <view class="mp-nav-btns">
+      <text class="yticon icon-shezhi nav-btn" @click="handleNavTo('/pages/set/set')"></text>
+      <text class="yticon icon-icon-- nav-btn" @click="handleNavToNotice"></text>
+    </view>
+    <!-- #endif -->
+    <view class="user-info-box">
+      <view class="portrait-box">
+        <image class="portrait" :src="memberInfo?.icon || '/static/missing-face.png'"></image>
       </view>
-      <!-- #endif -->
-      <view class="user-info-box">
-        <view class="portrait-box">
-          <image class="portrait" :src="memberInfo?.icon || '/static/missing-face.png'"></image>
-        </view>
-        <view class="info-box">
-          <text class="username">{{ memberInfo?.nickname || memberInfo?.username || '游客' }}</text>
-        </view>
-      </view>
-      <view class="vip-card-box">
-        <image class="card-bg" src="/static/vip-card-bg.png"></image>
-        <view class="b-btn">立即开通</view>
-        <view class="tit">
-          <text class="yticon icon-iLinkapp-"></text>
-          黄金会员
-        </view>
-        <text class="e-m">mall移动端商城</text>
-        <text class="e-b">黄金及以上会员可享有会员价优惠商品。</text>
+      <view class="info-box">
+        <text class="username">{{ memberInfo?.nickname || memberInfo?.username || '游客' }}</text>
+        <text class="user-sub" v-if="memberInfo">欢迎回来 · Mall 商城</text>
+        <text class="user-sub" v-else>登录后享受专属权益</text>
       </view>
     </view>
+    <view class="vip-card-box">
+      <view class="b-btn">立即开通</view>
+      <view class="tit">
+        <text class="yticon icon-iLinkapp-"></text>
+        黄金会员
+      </view>
+      <text class="e-m">Mall 移动端商城</text>
+      <text class="e-b">黄金及以上会员可享受会员价优惠商品。</text>
+    </view>
+  </view>
 
     <view
       class="cover-container"
@@ -276,6 +277,7 @@ const handleCoverTouchend = () => {
   height: 520rpx;
   padding: 100rpx 30rpx 0;
   position: relative;
+  background: linear-gradient(160deg, #E8402A 0%, #c0321f 60%, #2c2c2c 100%);
 
   .mp-nav-btns {
     position: absolute;
@@ -288,18 +290,8 @@ const handleCoverTouchend = () => {
 
     .nav-btn {
       font-size: 48rpx;
-      color: #fff;
+      color: rgba(255,255,255,0.9);
     }
-  }
-
-  .bg {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
-    filter: blur(1px);
-    opacity: 0.7;
   }
 }
 
@@ -313,14 +305,24 @@ const handleCoverTouchend = () => {
   .portrait {
     width: 130rpx;
     height: 130rpx;
-    border: 5rpx solid #fff;
+    border: 4rpx solid rgba(255,255,255,0.8);
     border-radius: 50%;
+    box-shadow: 0 4rpx 20rpx rgba(0,0,0,0.2);
   }
 
   .username {
     font-size: 38rpx;
-    color: #303133;
-    margin-left: 20rpx;
+    font-weight: 600;
+    color: #fff;
+    margin-left: 24rpx;
+  }
+
+  .user-sub {
+    font-size: 24rpx;
+    color: rgba(255,255,255,0.7);
+    margin-left: 24rpx;
+    margin-top: 8rpx;
+    display: block;
   }
 }
 
@@ -329,39 +331,35 @@ const handleCoverTouchend = () => {
   flex-direction: column;
   color: #f7d680;
   height: 240rpx;
-  background: linear-gradient(to right, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.8));
-  border-radius: 16rpx 16rpx 0 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0.05) 100%);
+  border: 1rpx solid rgba(255,255,255,0.2);
+  border-radius: 24rpx;
   overflow: hidden;
   position: relative;
-  padding: 20rpx 24rpx;
-
-  .card-bg {
-    position: absolute;
-    top: 20rpx;
-    right: 0;
-    width: 380rpx;
-    height: 260rpx;
-  }
+  padding: 24rpx 28rpx;
+  backdrop-filter: blur(10px);
 
   .b-btn {
     position: absolute;
-    right: 20rpx;
-    top: 16rpx;
+    right: 24rpx;
+    top: 20rpx;
     width: 132rpx;
-    height: 40rpx;
+    height: 44rpx;
     text-align: center;
-    line-height: 40rpx;
-    font-size: 22rpx;
+    line-height: 44rpx;
+    font-size: 24rpx;
     color: #36343c;
-    border-radius: 20px;
+    border-radius: 999rpx;
     background: linear-gradient(to right, #f9e6af, #ffd465);
     z-index: 1;
+    font-weight: 600;
   }
 
   .tit {
     font-size: 30rpx;
     color: #f7d680;
-    margin-bottom: 28rpx;
+    margin-bottom: 20rpx;
+    font-weight: 600;
 
     .yticon {
       color: #f6e5a3;
@@ -369,19 +367,24 @@ const handleCoverTouchend = () => {
     }
   }
 
-  .e-b {
+  .e-m {
     font-size: 24rpx;
-    color: #d8cba9;
+    color: rgba(255,255,255,0.9);
+    font-weight: 500;
+  }
+
+  .e-b {
+    font-size: 22rpx;
+    color: rgba(255,255,255,0.6);
     margin-top: 10rpx;
   }
 }
 
 .cover-container {
-  background: #f8f8f8;
+  background: $page-color-base;
   margin-top: -150rpx;
-  padding: 0 30rpx;
+  padding: 0 24rpx;
   position: relative;
-  background: #f5f5f5;
   padding-bottom: 20rpx;
 
   .arc {
@@ -395,6 +398,8 @@ const handleCoverTouchend = () => {
 
 .tj-sction {
   @extend %section;
+  border-radius: 20rpx;
+  box-shadow: 0 4rpx 20rpx rgba(0,0,0,0.06);
 
   .tj-item {
     @extend %flex-center;
@@ -405,8 +410,9 @@ const handleCoverTouchend = () => {
   }
 
   .num {
-    font-size: 32rpx;
-    color: #303133;
+    font-size: 36rpx;
+    font-weight: 700;
+    color: $font-color-dark;
     margin-bottom: 8rpx;
   }
 }
@@ -415,6 +421,8 @@ const handleCoverTouchend = () => {
   @extend %section;
   padding: 28rpx 0;
   margin-top: 20rpx;
+  border-radius: 20rpx;
+  box-shadow: 0 4rpx 20rpx rgba(0,0,0,0.06);
 
   .order-item {
     @extend %flex-center;
@@ -422,13 +430,13 @@ const handleCoverTouchend = () => {
     height: 120rpx;
     border-radius: 10rpx;
     font-size: 24rpx;
-    color: #303133;
+    color: $font-color-dark;
   }
 
   .yticon {
     font-size: 48rpx;
     margin-bottom: 18rpx;
-    color: #fa436a;
+    color: $base-color;
   }
 
   .icon-shouhoutuikuan {
@@ -440,6 +448,8 @@ const handleCoverTouchend = () => {
   padding: 30rpx 0 0;
   margin-top: 20rpx;
   background: #fff;
-  border-radius: 10rpx;
+  border-radius: 20rpx;
+  box-shadow: 0 4rpx 20rpx rgba(0,0,0,0.06);
+  overflow: hidden;
 }
 </style>

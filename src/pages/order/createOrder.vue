@@ -47,7 +47,8 @@
       <view class="yt-list-cell b-b" @click="handleToggleMask('show')">
         <view class="cell-icon">券</view>
         <text class="cell-tit clamp">优惠券</text>
-        <text class="cell-tip active">选择优惠券</text>
+        <text class="cell-tip active" v-if="currCoupon == null">选择优惠券</text>
+        <text class="cell-tip active coupon-selected" v-else>「{{ currCoupon.name }}」-¥{{ currCoupon.amount }}</text>
         <text class="cell-more wanjia wanjia-gengduo-d"></text>
       </view>
       <view class="yt-list-cell b-b">
@@ -68,24 +69,24 @@
     <view class="yt-list">
       <view class="yt-list-cell b-b">
         <text class="cell-tit clamp">商品合计</text>
-        <text class="cell-tip">￥{{ calcAmount.totalAmount }}</text>
+        <text class="cell-tip">￥{{ calcAmount.totalAmount?.toFixed(2) }}</text>
       </view>
       <view class="yt-list-cell b-b">
         <text class="cell-tit clamp">运费</text>
-        <text class="cell-tip">￥{{ calcAmount.freightAmount }}</text>
+        <text class="cell-tip">￥{{ calcAmount.freightAmount?.toFixed(2) }}</text>
       </view>
       <view class="yt-list-cell b-b">
         <text class="cell-tit clamp">活动优惠</text>
-        <text class="cell-tip red">-￥{{ calcAmount.promotionAmount }}</text>
+        <text class="cell-tip red">-￥{{ calcAmount.promotionAmount?.toFixed(2) }}</text>
       </view>
       <view class="yt-list-cell b-b">
         <text class="cell-tit clamp">优惠券</text>
-        <text class="cell-tip red" v-if="currCoupon != null">-￥{{ currCoupon.amount }}</text>
-        <text class="cell-tip red" v-else>-￥0</text>
+        <text class="cell-tip red" v-if="currCoupon != null">-￥{{ currCoupon.amount.toFixed(2) }}</text>
+        <text class="cell-tip red" v-else>-￥0.00</text>
       </view>
       <view class="yt-list-cell b-b">
         <text class="cell-tit clamp">积分抵扣</text>
-        <text class="cell-tip red">-￥{{ calcIntegrationAmount(useIntegration) }}</text>
+        <text class="cell-tip red">-￥{{ calcIntegrationAmount(useIntegration).toFixed(2) }}</text>
       </view>
       <view class="yt-list-cell desc-cell">
         <text class="cell-tit clamp">备注</text>
@@ -104,7 +105,7 @@
       <view class="price-content">
         <text>实付款</text>
         <text class="price-tip">￥</text>
-        <text class="price">{{ calcAmount.payAmount }}</text>
+        <text class="price">{{ calcAmount.payAmount?.toFixed(2) }}</text>
       </view>
       <text class="submit" @click="handleSubmit">提交订单</text>
     </view>
@@ -119,6 +120,7 @@
         <!-- 优惠券页面 -->
         <view
           class="coupon-item"
+          :class="{ selected: currCoupon && currCoupon.id === item.id }"
           v-for="(item, index) in couponList"
           :key="index"
           @click="handleSelectCoupon(item)"
@@ -135,6 +137,10 @@
 
             <view class="circle l"></view>
             <view class="circle r"></view>
+            <!-- 选中标记 -->
+            <view class="check-mark" v-if="currCoupon && currCoupon.id === item.id">
+              <text class="yticon icon-checked"></text>
+            </view>
           </view>
           <text class="tips">{{ formatCouponUseType(item.useType) }}</text>
         </view>
@@ -309,15 +315,18 @@ const getDefaultAddress = () => {
 
 // 计算支付金额
 const calcPayAmount = () => {
-  calcAmount.value.payAmount =
-    calcAmount.value.totalAmount - calcAmount.value.promotionAmount - calcAmount.value.freightAmount
+  let pay =
+    calcAmount.value.totalAmount -
+    calcAmount.value.promotionAmount -
+    calcAmount.value.freightAmount
   if (currCoupon.value != null) {
-    calcAmount.value.payAmount = calcAmount.value.payAmount - currCoupon.value.amount
+    pay = pay - currCoupon.value.amount
   }
   if (useIntegration.value !== 0) {
-    calcAmount.value.payAmount =
-      calcAmount.value.payAmount - calcIntegrationAmount(useIntegration.value)
+    pay = pay - calcIntegrationAmount(useIntegration.value)
   }
+  // 保留两位小数，避免 JS 浮点精度问题（如 6189.0000000000005）
+  calcAmount.value.payAmount = parseFloat(pay.toFixed(2))
 }
 
 // 积分转金额
@@ -832,5 +841,43 @@ page {
       right: -6rpx;
     }
   }
+
+  /* 选中标记 */
+  .check-mark {
+    position: absolute;
+    right: 24rpx;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 48rpx;
+    height: 48rpx;
+    background: $base-color;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    .yticon {
+      font-size: 28rpx;
+      color: #fff;
+    }
+  }
+
+  /* 已选中状态：左侧颜色条 */
+  &.selected {
+    .con {
+      border-left: 6rpx solid $base-color;
+    }
+
+    .title {
+      color: $base-color;
+    }
+  }
 }
+
+/* 入口行已选优惠券文字样式 */
+.coupon-selected {
+  color: $base-color !important;
+  font-weight: 500;
+}
+
 </style>

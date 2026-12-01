@@ -1,36 +1,66 @@
 <template>
   <view class="container">
-    <view class="left-bottom-sign"></view>
-    <view class="back-btn yticon icon-zuojiantou-up" @click="navBack"></view>
-    <view class="right-top-sign"></view>
-    <!-- 设置白色背景防止软键盘把下部绝对定位元素顶上来盖住输入框等 -->
-    <view class="wrapper">
-      <view class="left-top-sign">LOGIN</view>
-      <view class="welcome">欢迎回来！</view>
-      <view class="input-content">
+    <!-- 顶部品牌区 -->
+    <view class="brand-header">
+      <view class="status-bar-placeholder" :style="{ height: statusBarHeight + 'px' }"></view>
+      <view class="back-btn yticon icon-zuojiantou-up" @click="navBack"></view>
+      <view class="brand-content">
+        <text class="brand-logo">Mall</text>
+        <text class="brand-sub">品质生活，触手可及</text>
+      </view>
+    </view>
+
+    <!-- 白色登录卡片 -->
+    <view class="login-card">
+      <text class="card-title">欢迎回来</text>
+      <text class="card-sub">登录后享受专属优惠与服务</text>
+
+      <view class="input-group">
         <view class="input-item">
-          <text class="tit">用户名</text>
-          <input type="text" v-model="username" placeholder="请输入用户名" :maxlength="11" />
-        </view>
-        <view class="input-item">
-          <text class="tit">密码</text>
+          <text class="yticon icon-user input-icon"></text>
           <input
+            class="input-field"
+            type="text"
+            v-model="username"
+            placeholder="请输入用户名"
+            placeholder-class="input-placeholder"
+            :maxlength="11"
+          />
+        </view>
+        <view class="input-divider"></view>
+        <view class="input-item">
+          <text class="yticon icon-mark input-icon"></text>
+          <input
+            class="input-field"
             v-model="password"
-            placeholder="8-18位不含特殊字符的数字、字母组合"
-            placeholder-class="input-empty"
+            placeholder="请输入密码"
+            placeholder-class="input-placeholder"
             :maxlength="20"
             password
             @confirm="toLogin"
           />
         </view>
       </view>
-      <button class="confirm-btn" @click="toLogin" :disabled="logining"> 登录 </button>
-      <button class="confirm-btn2" @click="toRegist('qrcode')">获取体验账号</button>
-      <view class="forget-section" @click="toRegist('qrcode')">忘记密码?</view>
-    </view>
-    <view class="register-section">
-      还没有账号?
-      <text @click="toRegist('register')">马上注册</text>
+
+      <view class="forget-row">
+        <text class="forget-link" @click="toRegist('qrcode')">忘记密码？</text>
+      </view>
+
+      <button
+        class="login-btn"
+        :class="{ loading: logining }"
+        :disabled="logining"
+        @click="toLogin"
+      >
+        {{ logining ? '登录中...' : '登录' }}
+      </button>
+
+      <button class="ghost-btn" @click="toRegist('qrcode')">获取体验账号</button>
+
+      <view class="register-row">
+        <text class="register-hint">还没有账号？</text>
+        <text class="register-link" @click="toRegist('register')">立即注册</text>
+      </view>
     </view>
   </view>
 </template>
@@ -39,36 +69,21 @@
 import { ref } from 'vue'
 import { useMemberStore } from '@/stores/member'
 
-// 获取会员store
 const memberStore = useMemberStore()
-
-// 登录用户名
 const username = ref(uni.getStorageSync('username') || '')
-// 登录密码
 const password = ref(uni.getStorageSync('password') || '')
-// 登录加载状态
 const logining = ref(false)
+const statusBarHeight = ref(uni.getSystemInfoSync().statusBarHeight || 20)
 
-// 登录处理
 const toLogin = async () => {
   if (!username.value || !password.value) {
-    uni.showToast({
-      title: '请输入用户名和密码',
-      icon: 'none',
-    })
+    uni.showToast({ title: '请输入用户名和密码', icon: 'none' })
     return
   }
-
   logining.value = true
-
   try {
     await memberStore.memberLogin(username.value, password.value)
-
-    uni.showToast({
-      title: '登录成功',
-      icon: 'success',
-    })
-
+    uni.showToast({ title: '登录成功', icon: 'success' })
     setTimeout(() => {
       const pages = getCurrentPages()
       if (pages.length > 1) {
@@ -77,22 +92,14 @@ const toLogin = async () => {
         uni.switchTab({ url: '/pages/index/index' })
       }
     }, 1000)
-  } catch (error) {
-    uni.showToast({
-      title: '登录失败，请检查账号密码',
-      icon: 'none',
-    })
+  } catch {
+    uni.showToast({ title: '用户名或密码错误', icon: 'none' })
   } finally {
     logining.value = false
   }
 }
 
-// 返回上一页
-const navBack = () => {
-  uni.navigateBack()
-}
-
-// 跳转到注册页
+const navBack = () => uni.navigateBack()
 const toRegist = (mode: 'register' | 'qrcode') => {
   uni.navigateTo({ url: `/pages/public/register?mode=${mode}` })
 }
@@ -100,172 +107,192 @@ const toRegist = (mode: 'register' | 'qrcode') => {
 
 <style lang="scss">
 page {
-  background: #fff;
+  background: $base-color;
 }
+</style>
 
+<style lang="scss" scoped>
 .container {
-  padding-top: 115px;
+  min-height: 100vh;
+  background: linear-gradient(160deg, #E8402A 0%, #c0321f 55%, #2c2c2c 100%);
+  display: flex;
+  flex-direction: column;
+}
+
+/* 顶部品牌区 */
+.brand-header {
+  padding: 0 40rpx 60rpx;
   position: relative;
-  width: 100vw;
-  height: 100vh;
-  overflow: hidden;
-  background: #fff;
-}
 
-.wrapper {
-  position: relative;
-  z-index: 90;
-  background: #fff;
-  padding-bottom: 40rpx;
-}
-
-.back-btn {
-  position: absolute;
-  left: 40rpx;
-  z-index: 9999;
-  top: calc(var(--status-bar-height) + 40rpx);
-  font-size: 40rpx;
-  color: $font-color-dark;
-}
-
-.left-top-sign {
-  font-size: 120rpx;
-  color: $page-color-base;
-  position: relative;
-  left: -16rpx;
-}
-
-.right-top-sign {
-  position: absolute;
-  top: calc(var(--status-bar-height) + 80rpx);
-  right: -30rpx;
-  z-index: 95;
-
-  &:before,
-  &:after {
-    display: block;
-    content: '';
-    width: 400rpx;
-    height: 80rpx;
-    background: #b4f3e2;
-  }
-
-  &:before {
-    transform: rotate(50deg);
-    border-radius: 0 50px 0 0;
-  }
-
-  &:after {
+  .back-btn {
     position: absolute;
-    right: -198rpx;
+    left: 40rpx;
     top: 0;
-    transform: rotate(-50deg);
-    border-radius: 50px 0 0 0;
-    /* background: pink; */
+    font-size: 44rpx;
+    color: rgba(255, 255, 255, 0.9);
+    padding: 20rpx 10rpx;
   }
 }
 
-.left-bottom-sign {
-  position: absolute;
-  left: -270rpx;
-  bottom: -320rpx;
-  border: 100rpx solid #d0d1fd;
-  border-radius: 50%;
-  padding: 180rpx;
+.brand-content {
+  padding-top: 100rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-left: 10rpx;
+
+  .brand-logo {
+    font-size: 96rpx;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -2rpx;
+    line-height: 1;
+  }
+
+  .brand-sub {
+    font-size: 28rpx;
+    color: rgba(255, 255, 255, 0.7);
+    margin-top: 16rpx;
+    letter-spacing: 2rpx;
+  }
 }
 
-.welcome {
-  position: relative;
-  left: 50rpx;
-  top: -90rpx;
-  font-size: 46rpx;
-  color: #555;
-  text-shadow: 1px 0px 1px rgba(0, 0, 0, 0.3);
+/* 登录卡片 */
+.login-card {
+  flex: 1;
+  background: #fff;
+  border-radius: 48rpx 48rpx 0 0;
+  padding: 60rpx 48rpx 80rpx;
+  display: flex;
+  flex-direction: column;
+
+  .card-title {
+    font-size: 52rpx;
+    font-weight: 700;
+    color: #1a1a1a;
+    letter-spacing: -1rpx;
+  }
+
+  .card-sub {
+    font-size: 26rpx;
+    color: #999;
+    margin-top: 12rpx;
+    margin-bottom: 60rpx;
+  }
 }
 
-.input-content {
-  padding: 0 60rpx;
+/* 输入框组 */
+.input-group {
+  background: #F7F7F5;
+  border-radius: 24rpx;
+  padding: 0 32rpx;
+  margin-bottom: 24rpx;
 }
 
 .input-item {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 0 30rpx;
-  background: $page-color-light;
-  height: 120rpx;
-  border-radius: 4px;
-  margin-bottom: 50rpx;
+  align-items: center;
+  height: 112rpx;
 
-  &:last-child {
-    margin-bottom: 0;
+  .input-icon {
+    font-size: 36rpx;
+    color: #bbb;
+    margin-right: 24rpx;
+    flex-shrink: 0;
   }
 
-  .tit {
-    height: 50rpx;
-    line-height: 56rpx;
-    font-size: $font-sm + 2rpx;
-    color: $font-color-base;
-  }
-
-  input {
-    height: 60rpx;
-    font-size: $font-base + 2rpx;
-    color: $font-color-dark;
-    width: 100%;
+  .input-field {
+    flex: 1;
+    height: 112rpx;
+    font-size: 30rpx;
+    color: #1a1a1a;
+    background: transparent;
   }
 }
 
-.confirm-btn {
-  width: 630rpx;
-  height: 76rpx;
-  line-height: 76rpx;
-  border-radius: 50px;
-  margin-top: 70rpx;
-  background: $uni-color-primary;
-  color: #fff;
-  font-size: $font-lg;
+.input-divider {
+  height: 1rpx;
+  background: #EBEBEB;
+  margin: 0 -32rpx 0 68rpx;
+}
 
-  &:after {
-    border-radius: 100px;
+.input-placeholder {
+  color: #ccc;
+  font-size: 30rpx;
+}
+
+/* 忘记密码 */
+.forget-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 48rpx;
+
+  .forget-link {
+    font-size: 26rpx;
+    color: $base-color;
   }
 }
 
-.confirm-btn2 {
-  width: 630rpx;
-  height: 76rpx;
-  line-height: 76rpx;
-  border-radius: 50px;
-  margin-top: 40rpx;
-  background: $uni-color-primary;
-  color: #fff;
-  font-size: $font-lg;
-
-  &:after {
-    border-radius: 100px;
-  }
-}
-
-.forget-section {
-  font-size: $font-sm + 2rpx;
-  color: $font-color-spec;
-  text-align: center;
-  margin-top: 40rpx;
-}
-
-.register-section {
-  position: absolute;
-  left: 0;
-  bottom: 50rpx;
+/* 登录按钮 */
+.login-btn {
   width: 100%;
-  font-size: $font-sm + 2rpx;
-  color: $font-color-base;
-  text-align: center;
+  height: 96rpx;
+  line-height: 96rpx;
+  border-radius: 999rpx;
+  background: $base-color;
+  color: #fff;
+  font-size: 32rpx;
+  font-weight: 600;
+  letter-spacing: 4rpx;
+  border: none;
+  box-shadow: 0 12rpx 32rpx rgba(232, 64, 42, 0.35);
 
-  text {
-    color: $font-color-spec;
-    margin-left: 10rpx;
+  &.loading {
+    opacity: 0.75;
+  }
+
+  &::after {
+    border: none;
+    border-radius: 999rpx;
+  }
+}
+
+/* 体验账号按钮 */
+.ghost-btn {
+  width: 100%;
+  height: 96rpx;
+  line-height: 96rpx;
+  border-radius: 999rpx;
+  background: transparent;
+  color: $base-color;
+  font-size: 30rpx;
+  border: 2rpx solid $base-color;
+  margin-top: 24rpx;
+  box-sizing: border-box;
+
+  &::after {
+    border: none;
+    border-radius: 999rpx;
+  }
+}
+
+/* 注册行 */
+.register-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 40rpx;
+
+  .register-hint {
+    font-size: 26rpx;
+    color: #999;
+  }
+
+  .register-link {
+    font-size: 26rpx;
+    color: $base-color;
+    margin-left: 8rpx;
+    font-weight: 500;
   }
 }
 </style>

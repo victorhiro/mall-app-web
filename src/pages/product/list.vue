@@ -49,8 +49,11 @@
         <text class="title clamp">{{ item.name }}</text>
         <text class="title2">{{ item.subTitle }}</text>
         <view class="price-box">
-          <text class="price">{{ item.price }}</text>
-          <text>已售 {{ item.sale }}</text>
+          <view class="price-row">
+            <text class="price-unit">￥</text>
+            <text class="price">{{ item.price }}</text>
+          </view>
+          <text class="sale-count">已售 {{ item.sale }}</text>
         </view>
       </view>
     </view>
@@ -556,27 +559,28 @@ page {
   .image-wrapper {
     width: 100%;
     height: 330rpx;
-    border-radius: 3px;
+    border-radius: 16rpx;
     overflow: hidden;
+    box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.08);
 
     image {
       width: 100%;
       height: 100%;
-      opacity: 1;
     }
   }
 
   .title {
     font-size: $font-lg;
+    font-weight: 500;
     color: $font-color-dark;
-    line-height: 80rpx;
+    line-height: 72rpx;
   }
 
   .title2 {
     font-size: $font-sm;
     color: $font-color-light;
-    line-height: 40rpx;
-    height: 80rpx;
+    line-height: 36rpx;
+    height: 72rpx;
     overflow: hidden;
     text-overflow: ellipsis;
     display: block;
@@ -587,19 +591,31 @@ page {
     align-items: center;
     justify-content: space-between;
     padding-right: 10rpx;
-    font-size: 24rpx;
-    color: $font-color-light;
+    margin-top: 8rpx;
+  }
+
+  .price-row {
+    display: flex;
+    align-items: baseline;
+  }
+
+  .price-unit {
+    font-size: 22rpx;
+    color: $uni-color-primary;
+    font-weight: 600;
+    margin-right: 2rpx;
   }
 
   .price {
-    font-size: $font-lg;
+    font-size: 36rpx;
+    font-weight: 700;
     color: $uni-color-primary;
     line-height: 1;
+  }
 
-    &:before {
-      content: '￥';
-      font-size: 26rpx;
-    }
+  .sale-count {
+    font-size: 22rpx;
+    color: $font-color-light;
   }
 }
 
