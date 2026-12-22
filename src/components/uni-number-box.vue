@@ -34,9 +34,18 @@ const emit = defineEmits<{
   eventChange: [{ number: number; index: number }]
 }>()
 
-const inputValue = ref(props.value || 0)
+const inputValue = ref(props.value ?? 1)
 const minDisabled = ref(false)
 const maxDisabled = ref(false)
+
+watch(
+  () => props.value,
+  (val) => {
+    if (val !== undefined && val !== inputValue.value) {
+      inputValue.value = val
+    }
+  },
+)
 
 watch(
   () => props.isMax,
@@ -54,13 +63,12 @@ watch(
   { immediate: true },
 )
 
-watch(inputValue, (number) => {
-  const data = {
-    number,
+const emitChange = (val: number) => {
+  emit('eventChange', {
+    number: val,
     index: props.index || 0,
-  }
-  emit('eventChange', data)
-})
+  })
+}
 
 const _calcValue = (type: 'subtract' | 'add') => {
   const scale = _getDecimalScale()
@@ -95,7 +103,9 @@ const _calcValue = (type: 'subtract' | 'add') => {
   if (newValue === value) {
     return
   }
-  inputValue.value = newValue / scale
+  const finalVal = newValue / scale
+  inputValue.value = finalVal
+  emitChange(finalVal)
 }
 
 const _getDecimalScale = () => {
@@ -109,41 +119,42 @@ const _getDecimalScale = () => {
 }
 
 const _onBlur = (event: { detail: { value: string } }) => {
-  let value = event.detail.value
-  if (!value) {
-    inputValue.value = 0
-    return
-  }
-  value = +value
-  if (value > (props.max ?? Infinity)) {
-    value = props.max ?? Infinity
-  } else if (value < (props.min ?? -Infinity)) {
-    value = props.min ?? -Infinity
+  const raw = event.detail.value
+  let value = Number(raw)
+  const minVal = props.min ?? 1
+  const maxVal = props.max ?? Infinity
+  if (!raw || Number.isNaN(value) || value < minVal) {
+    value = minVal
+  } else if (value > maxVal) {
+    value = maxVal
+  } else {
+    value = Math.floor(value)
   }
   inputValue.value = value
+  emitChange(value)
 }
 </script>
 
 <style scoped>
 .uni-numbox {
-  position: absolute;
-  left: 30rpx;
-  bottom: 0;
+  position: relative;
   display: flex;
   justify-content: flex-start;
   align-items: center;
-  width: 230rpx;
-  height: 70rpx;
-  background: #f5f5f5;
+  width: 260rpx;
+  height: 64rpx;
+  background: #f4f6f9;
+  border-radius: 8rpx;
+  border: 1rpx solid #dce1e6;
 }
 
 .uni-numbox-minus,
 .uni-numbox-plus {
   margin: 0;
-  background-color: #f5f5f5;
-  width: 70rpx;
+  background-color: #eef2f6;
+  width: 64rpx;
   height: 100%;
-  line-height: 70rpx;
+  line-height: 64rpx;
   text-align: center;
   position: relative;
 }
@@ -168,12 +179,13 @@ const _onBlur = (event: { detail: { value: string } }) => {
 
 .uni-numbox-value {
   position: relative;
-  background-color: #f5f5f5;
-  width: 90rpx;
-  height: 50rpx;
+  background-color: #fff;
+  width: 132rpx;
+  height: 100%;
   text-align: center;
-  padding: 0;
-  font-size: 30rpx;
+  padding: 0 6rpx;
+  font-size: 28rpx;
+  font-variant-numeric: tabular-nums;
 }
 
 .uni-numbox-disabled.yticon {

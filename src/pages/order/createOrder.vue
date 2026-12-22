@@ -42,29 +42,7 @@
       </view>
     </view>
 
-    <!-- 优惠明细 -->
-    <view class="yt-list">
-      <view class="yt-list-cell b-b" @click="handleToggleMask('show')">
-        <view class="cell-icon">券</view>
-        <text class="cell-tit clamp">优惠券</text>
-        <text class="cell-tip active" v-if="currCoupon == null">选择优惠券</text>
-        <text class="cell-tip active coupon-selected" v-else>「{{ currCoupon.name }}」-¥{{ currCoupon.amount }}</text>
-        <text class="cell-more wanjia wanjia-gengduo-d"></text>
-      </view>
-      <view class="yt-list-cell b-b">
-        <view class="cell-icon hb">积</view>
-        <text class="cell-tit clamp">积分抵扣</text>
-        <input
-          class="integration"
-          type="number"
-          v-model="useIntegration"
-          placeholder="使用积分数量"
-          placeholder-class="placeholder"
-          @input="handleIntegrationInput"
-        />
-      </view>
-    </view>
-
+    <!-- 发票区块已注释 -->
     <!-- 金额明细 -->
     <view class="yt-list">
       <view class="yt-list-cell b-b">
@@ -78,15 +56,6 @@
       <view class="yt-list-cell b-b">
         <text class="cell-tit clamp">活动优惠</text>
         <text class="cell-tip red">-￥{{ calcAmount.promotionAmount?.toFixed(2) }}</text>
-      </view>
-      <view class="yt-list-cell b-b">
-        <text class="cell-tit clamp">优惠券</text>
-        <text class="cell-tip red" v-if="currCoupon != null">-￥{{ currCoupon.amount.toFixed(2) }}</text>
-        <text class="cell-tip red" v-else>-￥0.00</text>
-      </view>
-      <view class="yt-list-cell b-b">
-        <text class="cell-tit clamp">积分抵扣</text>
-        <text class="cell-tip red">-￥{{ calcIntegrationAmount(useIntegration).toFixed(2) }}</text>
       </view>
       <view class="yt-list-cell desc-cell">
         <text class="cell-tit clamp">备注</text>
@@ -110,42 +79,7 @@
       <text class="submit" @click="handleSubmit">提交订单</text>
     </view>
 
-    <!-- 优惠券面板 -->
-    <view
-      class="mask"
-      :class="maskState === 0 ? 'none' : maskState === 1 ? 'show' : ''"
-      @click="handleToggleMask"
-    >
-      <view class="mask-content" @click.stop.prevent="stopPrevent">
-        <!-- 优惠券页面 -->
-        <view
-          class="coupon-item"
-          :class="{ selected: currCoupon && currCoupon.id === item.id }"
-          v-for="(item, index) in couponList"
-          :key="index"
-          @click="handleSelectCoupon(item)"
-        >
-          <view class="con">
-            <view class="left">
-              <text class="title">{{ item.name }}</text>
-              <text class="time">有效期至{{ formatDateTime(item.endTime) }}</text>
-            </view>
-            <view class="right">
-              <text class="price">{{ item.amount }}</text>
-              <text>满{{ item.minPoint }}可用</text>
-            </view>
 
-            <view class="circle l"></view>
-            <view class="circle r"></view>
-            <!-- 选中标记 -->
-            <view class="check-mark" v-if="currCoupon && currCoupon.id === item.id">
-              <text class="yticon icon-checked"></text>
-            </view>
-          </view>
-          <text class="tips">{{ formatCouponUseType(item.useType) }}</text>
-        </view>
-      </view>
-    </view>
   </view>
 </template>
 
@@ -154,17 +88,19 @@ import { ref } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { generateConfirmOrderAPI, generateOrderAPI } from '@/apis/order'
 import { formatDate } from '@/utils/date'
-import type { CartPromotionItem, CalcAmount, UmsIntegrationConsumeSetting } from '@/types/order'
-import type { SmsCoupon } from '@/types/coupon'
+import type { CartPromotionItem, CalcAmount } from '@/types/order'
 import type { MemberReceiveAddress } from '@/types/address'
+import {
+  createDefaultInvoiceForm,
+  loadInvoiceTemplate,
+  saveInvoiceTemplate,
+  buildBillContentSummary,
+} from '@/utils/procurement'
+import type { EnterpriseInvoiceForm } from '@/utils/procurement'
 
 // ===== 页面数据 =====
-// 优惠券面板显示状态
-const maskState = ref(0)
 // 备注
 const desc = ref('')
-// 优惠券列表
-const couponList = ref<SmsCoupon[]>([])
 // 收货地址列表
 const memberReceiveAddressList = ref<MemberReceiveAddress[]>([])
 // 当前收货地址
@@ -173,18 +109,10 @@ const currentAddress = ref<MemberReceiveAddress>({} as MemberReceiveAddress)
 const cartPromotionItemList = ref<CartPromotionItem[]>([])
 // 计算金额
 const calcAmount = ref<CalcAmount>({} as CalcAmount)
-// 当前选中的优惠券
-const currCoupon = ref<SmsCoupon | null>(null)
-// 使用积分数量
-const useIntegration = ref(0)
-// 积分消费设置
-const integrationConsumeSetting = ref<UmsIntegrationConsumeSetting>(
-  {} as UmsIntegrationConsumeSetting,
-)
-// 会员积分
-const memberIntegration = ref(0)
 // 购物车ID列表
 const cartIds = ref<number[]>([])
+// 企业发票表单（从本地模板预填）
+const invoiceForm = ref<EnterpriseInvoiceForm>(loadInvoiceTemplate() || createDefaultInvoiceForm())
 
 // ===== 加载数据 =====
 // 生成确认单信息
@@ -195,13 +123,7 @@ const loadData = async () => {
     memberReceiveAddressList.value = data.memberReceiveAddressList || []
     currentAddress.value = getDefaultAddress()
     cartPromotionItemList.value = data.cartPromotionItemList || []
-    couponList.value = []
-    for (const item of data.couponHistoryDetailList || []) {
-      couponList.value.push(item.coupon)
-    }
     calcAmount.value = data.calcAmount
-    integrationConsumeSetting.value = data.integrationConsumeSetting
-    memberIntegration.value = data.memberIntegration
   } catch (e) {
     console.error('加载确认单失败', e)
   }
@@ -242,30 +164,41 @@ onLoad((option) => {
 })
 
 // ===== 事件处理方法 =====
-// 显示/隐藏优惠券面板
-const handleToggleMask = (type?: string) => {
-  const timer = type === 'show' ? 10 : 300
-  const state = type === 'show' ? 1 : 0
-  maskState.value = 2
-  setTimeout(() => {
-    maskState.value = state
-  }, timer)
+// 设置发票类型
+const handleSetInvoiceType = (type: 0 | 1 | 2) => {
+  invoiceForm.value.billType = type
 }
 
-// 阻止事件冒泡
-const stopPrevent = () => {}
+// 保存企业发票为默认抬头模板
+const handleSaveInvoiceTemplate = () => {
+  if (!invoiceForm.value.billHeader) {
+    uni.showToast({ title: '请先填写发票抬头', icon: 'none' })
+    return
+  }
+  saveInvoiceTemplate(invoiceForm.value)
+  uni.showToast({ title: '已保存为默认抬头', icon: 'success' })
+}
+
 
 // 提交订单
 const handleSubmit = async () => {
+  // 发票字段校验（专票必填项）
+  if (invoiceForm.value.billType === 2) {
+    if (!invoiceForm.value.billHeader || !invoiceForm.value.taxpayerId) {
+      uni.showToast({ title: '请填写发票抬头和纳税人识别号', icon: 'none' })
+      return
+    }
+  }
   const orderParam = {
     payType: 0,
-    couponId: undefined as number | undefined,
     cartIds: cartIds.value.map(Number),
     memberReceiveAddressId: currentAddress.value?.id as number | undefined,
-    useIntegration: useIntegration.value,
-  }
-  if (currCoupon.value != null) {
-    orderParam.couponId = currCoupon.value.id
+    useIntegration: 0,
+    billType: invoiceForm.value.billType,
+    billHeader: invoiceForm.value.billHeader || undefined,
+    billContent: buildBillContentSummary(invoiceForm.value) || undefined,
+    billReceiverPhone: invoiceForm.value.billReceiverPhone || undefined,
+    billReceiverEmail: invoiceForm.value.billReceiverEmail || undefined,
   }
   try {
     const res = await generateOrderAPI(orderParam)
@@ -292,12 +225,7 @@ const handleSubmit = async () => {
   }
 }
 
-// 选择优惠券
-const handleSelectCoupon = (coupon: SmsCoupon) => {
-  currCoupon.value = coupon
-  calcPayAmount()
-  handleToggleMask()
-}
+
 
 // ===== 辅助方法 =====
 // 获取默认收货地址
@@ -315,43 +243,14 @@ const getDefaultAddress = () => {
 
 // 计算支付金额
 const calcPayAmount = () => {
-  let pay =
+  const pay =
     calcAmount.value.totalAmount -
     calcAmount.value.promotionAmount -
     calcAmount.value.freightAmount
-  if (currCoupon.value != null) {
-    pay = pay - currCoupon.value.amount
-  }
-  if (useIntegration.value !== 0) {
-    pay = pay - calcIntegrationAmount(useIntegration.value)
-  }
-  // 保留两位小数，避免 JS 浮点精度问题（如 6189.0000000000005）
   calcAmount.value.payAmount = parseFloat(pay.toFixed(2))
 }
 
-// 积分转金额
-const calcIntegrationAmount = (integration: number) => {
-  if (integrationConsumeSetting.value == undefined || integrationConsumeSetting.value == null) {
-    return 0
-  }
-  if (integrationConsumeSetting.value.couponStatus === 0) {
-    return 0
-  }
-  return integration / integrationConsumeSetting.value.deductionPerAmount
-}
 
-// 积分输入处理
-const handleIntegrationInput = (event: any) => {
-  const value = Number(event.detail.value)
-  if (value > memberIntegration.value) {
-    useIntegration.value = memberIntegration.value
-    uni.showToast({
-      title: `您的积分只有${memberIntegration.value}`,
-      duration: 1000,
-    })
-  }
-  calcPayAmount()
-}
 
 // 格式化商品属性
 const formatProductAttr = (jsonAttr: string) => {
@@ -380,27 +279,13 @@ const formatDateTime = (time: string) => {
   return formatDate(date, 'yyyy-MM-dd hh:mm:ss')
 }
 
-// 格式化优惠券使用类型
-const formatCouponUseType = (useType: number) => {
-  if (useType === 0) {
-    return '全场通用'
-  } else if (useType === 1) {
-    return '指定分类商品可用'
-  } else if (useType === 2) {
-    return '指定商品可用'
-  }
-  return ''
-}
+
+
 </script>
 
 <style lang="scss">
-page {
-  background: $page-color-base;
-  padding-bottom: 100rpx;
-}
-</style>
 
-<style lang="scss" scoped>
+/* 地址区块 */
 .address-section {
   padding: 30rpx 0;
   background: #fff;
@@ -409,50 +294,59 @@ page {
   .order-content {
     display: flex;
     align-items: center;
-  }
+    padding: 0 30rpx;
 
-  .icon-shouhuodizhi {
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 90rpx;
-    color: #888;
-    font-size: 44rpx;
+    .yticon {
+      font-size: 40rpx;
+      color: $base-color;
+      margin-right: 20rpx;
+      flex-shrink: 0;
+    }
+
+    .icon-you {
+      font-size: 30rpx;
+      color: $font-color-light;
+      margin-right: 0;
+    }
   }
 
   .cen {
-    display: flex;
-    flex-direction: column;
     flex: 1;
-    font-size: 28rpx;
-    color: $font-color-dark;
+    overflow: hidden;
   }
 
-  .name {
-    font-size: 34rpx;
-    margin-right: 24rpx;
+  .top {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8rpx;
+
+    .name {
+      font-size: 30rpx;
+      color: $font-color-dark;
+      font-weight: 500;
+      margin-right: 20rpx;
+    }
+
+    .mobile {
+      font-size: 28rpx;
+      color: $font-color-base;
+    }
   }
 
   .address {
-    margin-top: 16rpx;
-    margin-right: 20rpx;
+    font-size: 26rpx;
     color: $font-color-light;
-  }
-
-  .icon-you {
-    font-size: 32rpx;
-    color: $font-color-light;
-    margin-right: 30rpx;
+    line-height: 1.5;
+    display: block;
   }
 
   .a-bg {
-    position: absolute;
-    left: 0;
-    bottom: 0;
     display: block;
     width: 100%;
-    height: 5rpx;
+    height: 10rpx;
+    position: absolute;
+    bottom: 0;
+    left: 0;
   }
 }
 
@@ -623,12 +517,6 @@ page {
     color: $font-color-dark;
   }
 
-  .integration {
-    flex: 1;
-    font-size: $font-base;
-    color: $font-color-dark;
-    text-align: right;
-  }
 }
 
 /* 支付列表 */
@@ -717,167 +605,68 @@ page {
   }
 }
 
-/* 优惠券面板 */
-.mask {
-  display: flex;
-  align-items: flex-end;
-  position: fixed;
-  left: 0;
-  top: var(--window-top);
-  bottom: 0;
-  width: 100%;
-  background: rgba(0, 0, 0, 0);
-  z-index: 9995;
-  transition: 0.3s;
-
-  .mask-content {
-    width: 100%;
-    min-height: 30vh;
-    max-height: 70vh;
-    background: #f3f3f3;
-    transform: translateY(100%);
-    transition: 0.3s;
-    overflow-y: scroll;
-  }
-
-  &.none {
-    display: none;
-  }
-
-  &.show {
-    background: rgba(0, 0, 0, 0.4);
-
-    .mask-content {
-      transform: translateY(0);
-    }
-  }
-}
-
-/* 优惠券列表 */
-.coupon-item {
-  display: flex;
-  flex-direction: column;
-  margin: 20rpx 24rpx;
+/* 企业发票区块 */
+.invoice-section {
+  margin-top: 16rpx;
   background: #fff;
+  border-radius: 20rpx;
+  overflow: hidden;
+}
 
-  .con {
-    display: flex;
-    align-items: center;
-    position: relative;
-    height: 120rpx;
-    padding: 0 30rpx;
+.invoice-header {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 30rpx;
 
-    &:after {
-      position: absolute;
-      left: 0;
-      bottom: 0;
-      content: '';
-      width: 100%;
-      height: 0;
-      border-bottom: 1px dashed #f3f3f3;
-      transform: scaleY(50%);
-    }
-  }
-
-  .left {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    flex: 1;
-    overflow: hidden;
-    height: 100rpx;
-  }
-
-  .title {
-    font-size: 32rpx;
+  .cell-tit {
+    font-size: $font-base;
     color: $font-color-dark;
-    margin-bottom: 10rpx;
+    font-weight: 500;
+    flex-shrink: 0;
+    margin-right: 20rpx;
   }
+}
 
-  .time {
-    font-size: 24rpx;
+.invoice-type-tabs {
+  display: flex;
+  gap: 16rpx;
+  flex: 1;
+  justify-content: flex-end;
+
+  .type-tab {
+    padding: 8rpx 20rpx;
+    font-size: $font-sm;
     color: $font-color-light;
-  }
+    border: 1rpx solid $border-color-base;
+    border-radius: 999rpx;
+    transition: 0.2s;
 
-  .right {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    font-size: 26rpx;
-    color: $font-color-base;
-    height: 100rpx;
-  }
-
-  .price {
-    font-size: 44rpx;
-    color: $base-color;
-
-    &:before {
-      content: '￥';
-      font-size: 34rpx;
-    }
-  }
-
-  .tips {
-    font-size: 24rpx;
-    color: $font-color-light;
-    line-height: 60rpx;
-    padding-left: 30rpx;
-  }
-
-  .circle {
-    position: absolute;
-    left: -6rpx;
-    bottom: -10rpx;
-    z-index: 10;
-    width: 20rpx;
-    height: 20rpx;
-    background: #f3f3f3;
-    border-radius: 100px;
-
-    &.r {
-      left: auto;
-      right: -6rpx;
-    }
-  }
-
-  /* 选中标记 */
-  .check-mark {
-    position: absolute;
-    right: 24rpx;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 48rpx;
-    height: 48rpx;
-    background: $base-color;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    .yticon {
-      font-size: 28rpx;
-      color: #fff;
-    }
-  }
-
-  /* 已选中状态：左侧颜色条 */
-  &.selected {
-    .con {
-      border-left: 6rpx solid $base-color;
-    }
-
-    .title {
+    &.active {
       color: $base-color;
+      border-color: $base-color;
+      background: rgba(232, 64, 42, 0.06);
+      font-weight: 500;
     }
   }
 }
 
-/* 入口行已选优惠券文字样式 */
-.coupon-selected {
-  color: $base-color !important;
-  font-weight: 500;
+.invoice-input {
+  flex: 1;
+  font-size: $font-sm;
+  color: $font-color-dark;
+  text-align: right;
+  height: 80rpx;
 }
 
+.invoice-save-row {
+  display: flex;
+  justify-content: flex-end;
+  padding: 16rpx 30rpx;
+
+  .save-tip {
+    font-size: $font-sm;
+    color: $font-color-spec;
+    text-decoration: underline;
+  }
+}
 </style>

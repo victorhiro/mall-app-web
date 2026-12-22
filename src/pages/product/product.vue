@@ -28,95 +28,83 @@
 
     <!-- 商品基本信息 -->
     <view class="introduce-section">
-      <text class="title">{{ product.name }}</text
-      ><br />
+      <text class="title">{{ product.name }}</text>
       <text class="title2">{{ product.subTitle }}</text>
       <view class="price-box">
         <text class="price-tip">¥</text>
-        <text class="price">{{ product.price }}</text>
-        <text class="m-price">¥{{ product.originalPrice }}</text>
+        <text class="price">{{ displayUnitPrice }}</text>
+        <text class="m-price" v-if="product.originalPrice && product.originalPrice > displayUnitPrice">
+          ¥{{ product.originalPrice }}
+        </text>
+        <text class="ladder-badge" v-if="ladderPricing.isLadderActive">
+          {{ ladderPricing.discountLabel || '阶梯批价' }}
+        </text>
       </view>
+
+      <!-- 阶梯采购价明细卡片 -->
+      <view class="ladder-panel" v-if="sortedLadderList.length > 0">
+        <view class="ladder-header">
+          <text class="ladder-title">阶梯采购价</text>
+          <text class="ladder-tip" v-if="ladderPricing.nextTierTip">{{ ladderPricing.nextTierTip }}</text>
+          <text class="ladder-tip active" v-else-if="ladderPricing.isLadderActive">已享最高阶梯优惠</text>
+        </view>
+        <view class="ladder-tiers">
+          <view
+            v-for="tier in sortedLadderList"
+            :key="tier.id"
+            class="ladder-tier-item"
+            :class="{ active: ladderPricing.activeTier?.id === tier.id }"
+          >
+            <text class="tier-qty">≥ {{ tier.count }} 件</text>
+            <text class="tier-price">¥{{ calcTierPrice(tier) }}</text>
+            <text class="tier-fold" v-if="tier.discount > 0 && tier.discount < 1">
+              {{ (tier.discount * 10).toFixed(1) }}折
+            </text>
+          </view>
+        </view>
+      </view>
+
       <view class="bot-row">
-        <text>销量: {{ product.sale }}</text>
-        <text>库存: {{ product.stock }}</text>
-        <text>浏览量: 768</text>
+        <text>货号: {{ product.productSn || '-' }}</text>
+        <text>销量: {{ product.sale || 0 }}</text>
+        <text>库存: {{ product.stock || 0 }}</text>
       </view>
     </view>
 
-    <!-- 分享 -->
-    <view class="share-section" @click="handleShare">
-      <view class="share-icon">
-        <text class="yticon icon-xingxing"></text>
-        返
-      </view>
-      <text class="tit">该商品分享可领49减10红包</text>
-      <text class="yticon icon-bangzhu1"></text>
-      <view class="share-btn">
-        立即分享
-        <text class="yticon icon-you"></text>
-      </view>
-    </view>
-
-    <!-- 商品规格、参数、优惠券等 -->
+    <!-- 商品规格、参数、服务等 -->
     <view class="c-list">
-      <view class="c-row b-b" @click="handleToggleSpec">
-        <text class="tit">购买类型</text>
+      <view class="c-row b-b" @click="handleOpenBatchModal('cart')">
+        <text class="tit">采购规格</text>
         <view class="con">
-          <text class="selected-text" v-for="(sItem, sIndex) in specSelected" :key="sIndex">
-            {{ sItem.name }}
+          <text v-if="totalBatchQuantity > 0" class="selected-text primary">
+            已选 {{ selectedSkuCount }} 种规格，共 {{ totalBatchQuantity }} 件
           </text>
+          <template v-else>
+            <text class="selected-text" v-for="(sItem, sIndex) in specSelected" :key="sIndex">
+              {{ sItem.name }}
+            </text>
+          </template>
         </view>
         <text class="yticon icon-you"></text>
       </view>
       <view class="c-row b-b" @click="handleToggleAttr">
-        <text class="tit">商品参数</text>
+        <text class="tit">规格参数</text>
         <view class="con">
-          <text class="con t-r">查看</text>
+          <text class="con t-r">查看技术参数</text>
         </view>
         <text class="yticon icon-you"></text>
       </view>
-      <view class="c-row b-b" @click="handleToggleCoupon('show')">
-        <text class="tit">优惠券</text>
-        <text class="con t-r red">领取优惠券</text>
-        <text class="yticon icon-you"></text>
-      </view>
-      <view class="c-row b-b">
-        <text class="tit">促销活动</text>
+      <view class="c-row b-b" v-if="promotionTipList.length > 0">
+        <text class="tit">采买政策</text>
         <view class="con-list">
           <text v-for="item in promotionTipList" :key="item">{{ item }}</text>
         </view>
       </view>
       <view class="c-row b-b">
-        <text class="tit">服务</text>
+        <text class="tit">履约服务</text>
         <view class="bz-list con">
           <text v-for="item in serviceList" :key="item">{{ item }} ·</text>
-        </view>
-      </view>
-    </view>
-
-    <!-- 评价 -->
-    <view class="eva-section">
-      <view class="e-header">
-        <text class="tit">评价</text>
-        <text>(86)</text>
-        <text class="tip">好评率 100%</text>
-        <text class="yticon icon-you"></text>
-      </view>
-      <view class="eva-box">
-        <image
-          class="portrait"
-          src="http://img3.imgtn.bdimg.com/it/u=1150341365,1327279810&fm=26&gp=0.jpg"
-          mode="aspectFill"
-        ></image>
-        <view class="right">
-          <text class="name">Leo yo</text>
-          <text class="con"
-            >商品收到了，79元两件，质量不错，试了一下有点瘦，但是加个外罩很漂亮，我很喜欢</text
-          >
-          <view class="bot">
-            <text class="attr">购买类型：XL 红色</text>
-            <text class="time">2019-04-01 19:21</text>
-          </view>
+          <text v-if="serviceList.length === 0">支持增值税专票 · 企业对公结算</text>
         </view>
       </view>
     </view>
@@ -124,7 +112,7 @@
     <!-- 品牌信息 -->
     <view class="brand-info">
       <view class="d-header">
-        <text>品牌信息</text>
+        <text>供应商 / 品牌信息</text>
       </view>
       <view class="brand-box" @click="handleNavToBrandDetail">
         <view class="image-wrapper">
@@ -140,7 +128,7 @@
     <!-- 图文详情 -->
     <view class="detail-desc">
       <view class="d-header">
-        <text>图文详情</text>
+        <text>商品详情与规格说明</text>
       </view>
       <rich-text :nodes="desc"></rich-text>
     </view>
@@ -149,11 +137,11 @@
     <view class="page-bottom">
       <navigator url="/pages/index/index" open-type="switchTab" class="p-b-btn">
         <text class="yticon icon-xiatubiao--copy"></text>
-        <text>首页</text>
+        <text>工作台</text>
       </navigator>
       <navigator url="/pages/cart/cart" open-type="switchTab" class="p-b-btn">
         <text class="yticon icon-gouwuche"></text>
-        <text>购物车</text>
+        <text>采购单</text>
       </navigator>
       <view class="p-b-btn" :class="{ active: favorite }" @click="handleToggleFavorite">
         <text class="yticon icon-shoucang"></text>
@@ -161,48 +149,109 @@
       </view>
 
       <view class="action-btn-group">
-        <button type="primary" class="action-btn no-border buy-now-btn" @click="handleBuy">
-          立即购买
+        <button
+          type="primary"
+          class="action-btn no-border buy-now-btn"
+          @click="handleOpenBatchModal('buy')"
+        >
+          立即采购
         </button>
-        <button type="primary" class="action-btn no-border add-cart-btn" @click="handleAddToCart">
-          加入购物车
+        <button
+          type="primary"
+          class="action-btn no-border add-cart-btn"
+          @click="handleOpenBatchModal('cart')"
+        >
+          批量加购
         </button>
       </view>
     </view>
 
-    <!-- 规格-模态层弹窗 -->
+    <!-- 多SKU批量采购-模态层弹窗 -->
     <view class="popup spec" :class="specClass" @touchmove.stop.prevent @click="handleToggleSpec">
       <view class="mask"></view>
-      <view class="layer attr-content" @click.stop>
+      <view class="layer attr-content batch-layer" @click.stop>
         <view class="a-t">
-          <image :src="product.pic"></image>
+          <image :src="product.pic" mode="aspectFill"></image>
           <view class="right">
-            <text class="price">¥{{ product.price }}</text>
-            <text class="stock">库存：{{ product.stock }}件</text>
-            <view class="selected">
-              已选：
-              <text class="selected-text" v-for="(sItem, sIndex) in specSelected" :key="sIndex">
-                {{ sItem.name }}
+            <text class="batch-title clamp">{{ product.name }}</text>
+            <text class="price">
+              当前单价：¥{{ displayUnitPrice }}
+              <text class="ladder-badge" v-if="ladderPricing.isLadderActive">
+                {{ ladderPricing.discountLabel || '阶梯价' }}
               </text>
+            </text>
+            <text class="stock">总库存：{{ product.stock }} 件 · 支持多规格混合加购</text>
+          </view>
+        </view>
+
+        <!-- 阶梯提示条 -->
+        <view class="modal-ladder-bar" v-if="sortedLadderList.length > 0">
+          <text class="bar-label">阶梯优惠：</text>
+          <text class="bar-info" v-if="ladderPricing.nextTierTip">{{ ladderPricing.nextTierTip }}</text>
+          <text class="bar-info hit" v-else-if="ladderPricing.isLadderActive">
+            当前共 {{ totalBatchQuantity }} 件，已享最高阶梯批价
+          </text>
+          <text class="bar-info" v-else>混合采购数量累计计算阶梯价</text>
+        </view>
+
+        <!-- 多SKU数量矩阵列表 -->
+        <scroll-view scroll-y class="batch-sku-scroll">
+          <view class="batch-sku-item" v-for="sku in skuStockList" :key="sku.id">
+            <view class="sku-info">
+              <text class="sku-name">{{ formatSkuSpec(sku.spData) }}</text>
+              <view class="sku-meta">
+                <text class="sku-code" v-if="sku.skuCode">编码: {{ sku.skuCode }}</text>
+                <text class="sku-stock">库存: {{ sku.stock }}</text>
+              </view>
+              <text class="sku-price">¥{{ getSkuEffectivePrice(sku) }}/件</text>
+            </view>
+
+            <view class="sku-qty-ctrl">
+              <view class="qty-stepper">
+                <view class="step-btn" @click="adjustSkuQty(sku, -1)">-</view>
+                <input
+                  class="step-input"
+                  type="number"
+                  :value="skuQtyMap[sku.id] ?? 0"
+                  @input="onSkuQtyInput(sku, $event)"
+                  @blur="onSkuQtyBlur(sku, $event)"
+                />
+                <view class="step-btn" @click="adjustSkuQty(sku, 1)">+</view>
+              </view>
+              <view class="quick-adds">
+                <text class="quick-tag" @click="adjustSkuQty(sku, 10)">+10</text>
+                <text class="quick-tag" @click="adjustSkuQty(sku, 50)">+50</text>
+                <text class="quick-tag" @click="adjustSkuQty(sku, 100)">+100</text>
+              </view>
             </view>
           </view>
-        </view>
-        <view v-for="(item, index) in specList" :key="index" class="attr-list">
-          <text>{{ item.name }}</text>
-          <view class="item-list">
-            <template v-for="(childItem, childIndex) in specChildList" :key="childIndex">
-              <text
-                v-if="childItem.pid === item.id"
-                class="tit"
-                :class="{ selected: childItem.selected }"
-                @click="handleSelectSpec(childIndex, childItem.pid)"
-              >
-                {{ childItem.name }}
-              </text>
-            </template>
+        </scroll-view>
+
+        <!-- 底部汇总与操作 -->
+        <view class="batch-footer">
+          <view class="batch-summary">
+            <text class="summary-count">
+              已选 {{ selectedSkuCount }} 种规格，共 {{ totalBatchQuantity }} 件
+            </text>
+            <text class="summary-amount">预估总额：¥{{ totalBatchAmount.toFixed(2) }}</text>
+          </view>
+          <view class="batch-btns">
+            <button
+              class="batch-btn secondary"
+              :disabled="batchSubmitting"
+              @click="handleBatchSubmit(false)"
+            >
+              加入采购单
+            </button>
+            <button
+              class="batch-btn primary"
+              :disabled="batchSubmitting"
+              @click="handleBatchSubmit(true)"
+            >
+              立即采购
+            </button>
           </view>
         </view>
-        <button class="btn" @click="handleToggleSpec">完成</button>
       </view>
     </view>
 
@@ -220,36 +269,6 @@
         </view>
       </view>
     </view>
-
-    <!-- 优惠券面板 -->
-    <view
-      class="mask"
-      :class="couponState === 0 ? 'none' : couponState === 1 ? 'show' : ''"
-      @click="handleToggleCoupon"
-    >
-      <view class="mask-content" @click.stop.prevent>
-        <view
-          class="coupon-item"
-          v-for="(item, index) in couponList"
-          :key="index"
-          @click="handleAddCoupon(item)"
-        >
-          <view class="con">
-            <view class="left">
-              <text class="title">{{ item.name }}</text>
-              <text class="time">有效期至{{ formatDateTime(item.endTime) }}</text>
-            </view>
-            <view class="right">
-              <text class="price">{{ item.amount }}</text>
-              <text>满{{ item.minPoint }}可用</text>
-            </view>
-            <view class="circle l"></view>
-            <view class="circle r"></view>
-          </view>
-          <text class="tips">{{ formatCouponUseType(item.useType) }}</text>
-        </view>
-      </view>
-    </view>
   </view>
 </template>
 
@@ -258,7 +277,6 @@ import { ref, computed } from 'vue'
 import { onLoad, onPageScroll } from '@dcloudio/uni-app'
 import { getProductDetailAPI } from '@/apis/product'
 import { addCartAPI } from '@/apis/cart'
-import { getProductCouponListAPI, addMemberCouponAPI } from '@/apis/coupon'
 import { createReadHistoryAPI } from '@/apis/memberReadHistory'
 import {
   createProductCollectionAPI,
@@ -271,15 +289,12 @@ import type {
   PmsProductAttribute,
   PmsProductAttributeValue,
   PmsSkuStock,
-  PmsProductFullReduction,
   PmsProductLadder,
   SpecOption,
   ServiceItem,
-  ShareItem,
 } from '@/types/product'
 import type { PmsBrand } from '@/types/brand'
-import type { SmsCoupon } from '@/types/coupon'
-import { formatDate } from '@/utils/date'
+import { calcLadderUnitPrice, formatProductAttrText } from '@/utils/procurement'
 
 // ===== 导航栏相关 =====
 const statusBarHeight = ref(0)
@@ -306,17 +321,9 @@ const navIconColor = computed(() => {
 
 // 默认服务列表
 const defaultServiceList: ServiceItem[] = [
-  { id: 1, name: '无忧退货' },
-  { id: 2, name: '快速退款' },
-  { id: 3, name: '免费包邮' },
-]
-
-// 默认分享列表
-const defaultShareList: ShareItem[] = [
-  { type: 1, icon: '/static/temp/share_wechat.png', text: '微信好友' },
-  { type: 2, icon: '/static/temp/share_moment.png', text: '朋友圈' },
-  { type: 3, icon: '/static/temp/share_qq.png', text: 'QQ好友' },
-  { type: 4, icon: '/static/temp/share_qqzone.png', text: 'QQ空间' },
+  { id: 1, name: '企业专票' },
+  { id: 2, name: '破损包赔' },
+  { id: 3, name: '大宗物流' },
 ]
 
 // ===== 状态变量 =====
@@ -324,7 +331,7 @@ const defaultShareList: ShareItem[] = [
 // 弹窗状态
 const specClass = ref<'none' | 'show' | 'hide'>('none')
 const attrClass = ref<'none' | 'show' | 'hide'>('none')
-const couponState = ref(0)
+const batchSubmitting = ref(false)
 
 // 商品数据
 const product = ref<PmsProduct>({} as PmsProduct)
@@ -332,44 +339,86 @@ const brand = ref<PmsBrand>({} as PmsBrand)
 const imgList = ref<string[]>([])
 const desc = ref('')
 
-// 规格相关
+// 规格与阶梯价格相关
 const specList = ref<PmsProductAttribute[]>([])
 const specChildList = ref<SpecOption[]>([])
 const specSelected = ref<SpecOption[]>([])
 const skuStockList = ref<PmsSkuStock[]>([])
+const productLadderList = ref<PmsProductLadder[]>([])
+const skuQtyMap = ref<Record<number, number>>({})
 
 // 属性、促销、服务
 const attrList = ref<{ key: string; value: string }[]>([])
 const promotionTipList = ref<string[]>([])
 const serviceList = ref<string[]>([])
 
-// 优惠券
-const couponList = ref<SmsCoupon[]>([])
-
-// 格式化时间（保留到秒）
-const formatDateTime = (time: string | null | undefined): string => {
-  if (!time) return 'N/A'
-  const date = new Date(time)
-  if (isNaN(date.getTime())) return 'N/A'
-  return formatDate(date, 'yyyy-MM-dd hh:mm:ss')
-}
-
-// 格式化优惠券使用类型
-const formatCouponUseType = (useType: number): string => {
-  if (useType === 0) return '全场通用'
-  if (useType === 1) return '指定分类商品可用'
-  if (useType === 2) return '指定商品可用'
-  return ''
-}
-
 // 收藏状态
 const favorite = ref(false)
 
-// 分享
-const shareList = ref<ShareItem[]>([])
-
 // 会员状态
 const memberStore = useMemberStore()
+
+// 排序后的阶梯价列表
+const sortedLadderList = computed(() =>
+  [...productLadderList.value].filter((t) => t.count > 0).sort((a, b) => a.count - b.count),
+)
+
+// 已选规格种类数
+const selectedSkuCount = computed(() =>
+  skuStockList.value.filter((sku) => (skuQtyMap.value[sku.id] || 0) > 0).length,
+)
+
+// 已选采购总件数
+const totalBatchQuantity = computed(() =>
+  skuStockList.value.reduce((sum, sku) => sum + (skuQtyMap.value[sku.id] || 0), 0),
+)
+
+// 当前阶梯定价结果
+const ladderPricing = computed(() =>
+  calcLadderUnitPrice(
+    Number(product.value.price) || 0,
+    totalBatchQuantity.value || 1,
+    sortedLadderList.value,
+  ),
+)
+
+// 展示单价
+const displayUnitPrice = computed(() => ladderPricing.value.unitPrice)
+
+// 获取单个SKU在当前总数量下的有效单价
+const getSkuBasePrice = (sku: PmsSkuStock) => {
+  if (product.value.promotionType === 1) {
+    return sku.promotionPrice ?? sku.price
+  }
+  return sku.price
+}
+
+const getSkuEffectivePrice = (sku: PmsSkuStock) => {
+  return calcLadderUnitPrice(
+    getSkuBasePrice(sku),
+    totalBatchQuantity.value || 1,
+    sortedLadderList.value,
+  ).unitPrice
+}
+
+// 批量采购预估总金额
+const totalBatchAmount = computed(() => {
+  return skuStockList.value.reduce((sum, sku) => {
+    const qty = skuQtyMap.value[sku.id] || 0
+    if (qty <= 0) return sum
+    return sum + getSkuEffectivePrice(sku) * qty
+  }, 0)
+})
+
+const calcTierPrice = (tier: PmsProductLadder) => {
+  if (tier.price && tier.price > 0) return Number(tier.price).toFixed(2)
+  const base = Number(product.value.price) || 0
+  return Number((base * (tier.discount || 1)).toFixed(2))
+}
+
+const formatSkuSpec = (spData: string) => {
+  return formatProductAttrText(spData) || '标准规格'
+}
 
 // ===== 数据加载 =====
 
@@ -382,8 +431,16 @@ const loadData = async (id: number) => {
     if (res.data) {
       const data = res.data
       product.value = data.product
-      skuStockList.value = data.skuStockList
+      skuStockList.value = data.skuStockList || []
+      productLadderList.value = data.productLadderList || []
       brand.value = data.brand
+
+      // 初始化默认批量选择数量（如果只有1个SKU则默认1件，多个SKU初始为0待批量填写）
+      const initMap: Record<number, number> = {}
+      skuStockList.value.forEach((sku, idx) => {
+        initMap[sku.id] = skuStockList.value.length === 1 && idx === 0 ? 1 : 0
+      })
+      skuQtyMap.value = initMap
 
       // 初始化原价（如果不存在）
       if (!product.value.originalPrice) {
@@ -413,7 +470,6 @@ onLoad((options) => {
   statusBarHeight.value = systemInfo.statusBarHeight || 0
 
   const id = options?.id ? Number(options.id) : 0
-  shareList.value = defaultShareList
   loadData(id)
 })
 
@@ -671,73 +727,41 @@ const handleToggleAttr = () => {
   }
 }
 
-// 切换优惠券弹窗
-const handleToggleCoupon = async (type?: string) => {
-  try {
-    const res = await getProductCouponListAPI(String(product.value.id))
-    couponList.value = res.data || []
-
-    if (!couponList.value || couponList.value.length === 0) {
-      uni.showToast({
-        title: '暂无可领优惠券',
-        icon: 'none',
-      })
-      return
+// 打开多SKU批量采购弹窗
+const handleOpenBatchModal = (_mode: 'cart' | 'buy') => {
+  // 若所有SKU数量均为0，自动为当前选中SKU预填1件方便快速操作
+  if (totalBatchQuantity.value === 0 && skuStockList.value.length > 0) {
+    const activeSku = getSkuStock() || skuStockList.value[0]
+    if (activeSku) {
+      skuQtyMap.value[activeSku.id] = 1
     }
-
-    const timer = type === 'show' ? 10 : 300
-    const state = type === 'show' ? 1 : 0
-    couponState.value = 2
-    setTimeout(() => {
-      couponState.value = state
-    }, timer)
-  } catch (error) {
-    console.error('获取优惠券列表失败:', error)
   }
+  specClass.value = 'show'
 }
 
-// 选择规格
-const handleSelectSpec = (index: number, pid: number) => {
-  const list = specChildList.value
-  list.forEach((item) => {
-    if (item.pid === pid) {
-      item.selected = false
-    }
-  })
-
-  list[index].selected = true
-
-  // 存储已选择
-  specSelected.value = []
-  list.forEach((item) => {
-    if (item.selected) {
-      specSelected.value.push(item)
-    }
-  })
-
-  changeSpecInfo()
+// 增减SKU采购数量
+const adjustSkuQty = (sku: PmsSkuStock, delta: number) => {
+  const current = skuQtyMap.value[sku.id] || 0
+  const maxStock = sku.stock > 0 ? sku.stock : 999999
+  const next = Math.max(0, Math.min(maxStock, current + delta))
+  skuQtyMap.value[sku.id] = next
 }
 
-// 领取优惠券
-const handleAddCoupon = async (coupon: SmsCoupon) => {
-  handleToggleCoupon()
-  try {
-    await addMemberCouponAPI(String(coupon.id))
-    uni.showToast({
-      title: '领取优惠券成功！',
-      duration: 2000,
-    })
-  } catch (error) {
-    console.error('领取优惠券失败:', error)
+// 输入SKU数量
+const onSkuQtyInput = (sku: PmsSkuStock, event: any) => {
+  const raw = event?.detail?.value
+  if (raw === '' || raw === undefined) {
+    skuQtyMap.value[sku.id] = 0
+    return
   }
+  const num = Math.max(0, Math.floor(Number(raw) || 0))
+  const maxStock = sku.stock > 0 ? sku.stock : 999999
+  skuQtyMap.value[sku.id] = Math.min(maxStock, num)
 }
 
-// 分享
-const handleShare = () => {
-  uni.showToast({
-    title: '分享功能待实现',
-    icon: 'none',
-  })
+// 失焦校验SKU数量
+const onSkuQtyBlur = (sku: PmsSkuStock, event: any) => {
+  onSkuQtyInput(sku, event)
 }
 
 // 收藏/取消收藏
@@ -775,51 +799,58 @@ const handleToggleFavorite = async () => {
   }
 }
 
-// 立即购买
-const handleBuy = () => {
-  uni.showToast({
-    title: '暂时只支持从购物车下单！',
-    icon: 'none',
-  })
-}
-
-// 加入购物车
-const handleAddToCart = async () => {
+// 批量加入采购单 / 立即采购
+const handleBatchSubmit = async (goToCart: boolean) => {
   if (!memberStore.hasLogin) {
     handleCheckLogin()
     return
   }
 
-  const skuStock = getSkuStock()
-  if (!skuStock) {
+  const selectedSkus = skuStockList.value.filter((sku) => (skuQtyMap.value[sku.id] || 0) > 0)
+  if (selectedSkus.length === 0) {
     uni.showToast({
-      title: '请选择规格',
+      title: '请至少填写一种规格的采购数量',
       icon: 'none',
     })
     return
   }
 
+  batchSubmitting.value = true
   try {
-    const res = await addCartAPI({
-      price: product.value.price,
-      productAttr: skuStock.spData,
-      productBrand: product.value.brandName,
-      productCategoryId: product.value.productCategoryId,
-      productId: product.value.id,
-      productName: product.value.name,
-      productPic: product.value.pic,
-      productSkuCode: skuStock.skuCode,
-      productSkuId: skuStock.id,
-      productSn: product.value.productSn,
-      productSubTitle: product.value.subTitle,
-      quantity: 1,
-    })
-    uni.showToast({
-      title: res.message,
-      duration: 1500,
-    })
+    for (const sku of selectedSkus) {
+      const qty = skuQtyMap.value[sku.id]
+      await addCartAPI({
+        price: getSkuEffectivePrice(sku),
+        productAttr: sku.spData,
+        productBrand: product.value.brandName,
+        productCategoryId: product.value.productCategoryId,
+        productId: product.value.id,
+        productName: product.value.name,
+        productPic: sku.pic || product.value.pic,
+        productSkuCode: sku.skuCode,
+        productSkuId: sku.id,
+        productSn: product.value.productSn,
+        productSubTitle: product.value.subTitle,
+        quantity: qty,
+      })
+    }
+
+    handleToggleSpec()
+    if (goToCart) {
+      uni.switchTab({
+        url: '/pages/cart/cart',
+      })
+    } else {
+      uni.showToast({
+        title: `已批量加入 ${selectedSkus.length} 种规格（共 ${totalBatchQuantity.value} 件）`,
+        icon: 'none',
+        duration: 2000,
+      })
+    }
   } catch (error) {
-    console.error('加入购物车失败:', error)
+    console.error('批量加入采购单失败:', error)
+  } finally {
+    batchSubmitting.value = false
   }
 }
 
@@ -957,20 +988,107 @@ page {
   .price-box {
     display: flex;
     align-items: baseline;
-    height: 64rpx;
+    min-height: 64rpx;
     padding: 10rpx 0;
     font-size: 26rpx;
     color: $uni-color-primary;
   }
 
   .price {
-    font-size: $font-lg + 2rpx;
+    font-size: 40rpx;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
   }
 
   .m-price {
     margin: 0 12rpx;
     color: $font-color-light;
     text-decoration: line-through;
+  }
+
+  .ladder-badge {
+    margin-left: 12rpx;
+    padding: 4rpx 12rpx;
+    font-size: 20rpx;
+    color: #165DFF;
+    background: #E8F2FF;
+    border-radius: 6rpx;
+    font-weight: 500;
+  }
+
+  .ladder-panel {
+    margin: 12rpx 0 16rpx;
+    padding: 18rpx 20rpx;
+    background: #F4F7FC;
+    border: 1rpx solid #DCE6F9;
+    border-radius: 12rpx;
+
+    .ladder-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14rpx;
+    }
+
+    .ladder-title {
+      font-size: 24rpx;
+      font-weight: 600;
+      color: #0F294A;
+    }
+
+    .ladder-tip {
+      font-size: 22rpx;
+      color: #D97706;
+
+      &.active {
+        color: #10B981;
+        font-weight: 500;
+      }
+    }
+
+    .ladder-tiers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14rpx;
+    }
+
+    .ladder-tier-item {
+      flex: 1;
+      min-width: 170rpx;
+      padding: 12rpx 14rpx;
+      background: #fff;
+      border: 1rpx solid #E5E7EB;
+      border-radius: 8rpx;
+      display: flex;
+      flex-direction: column;
+      gap: 4rpx;
+
+      &.active {
+        border-color: #165DFF;
+        background: #E8F2FF;
+
+        .tier-price {
+          color: #165DFF;
+        }
+      }
+
+      .tier-qty {
+        font-size: 22rpx;
+        color: #606266;
+      }
+
+      .tier-price {
+        font-size: 28rpx;
+        font-weight: 700;
+        color: #1F2937;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .tier-fold {
+        font-size: 20rpx;
+        color: #165DFF;
+      }
+    }
   }
 
   .bot-row {
@@ -983,74 +1101,6 @@ page {
     text {
       flex: 1;
     }
-  }
-}
-
-/* 分享 */
-.share-section {
-  display: flex;
-  align-items: center;
-  color: $font-color-base;
-  background: linear-gradient(to right, #fdf5f6, #fbebf6);
-  padding: 12rpx 30rpx;
-
-  .share-icon {
-    display: flex;
-    align-items: center;
-    width: 70rpx;
-    height: 30rpx;
-    line-height: 1;
-    border: 1rpx solid $uni-color-primary;
-    border-radius: 4rpx;
-    position: relative;
-    overflow: hidden;
-    font-size: 22rpx;
-    color: $uni-color-primary;
-
-    &:after {
-      content: '';
-      width: 50rpx;
-      height: 50rpx;
-      border-radius: 50%;
-      left: -20rpx;
-      top: -12rpx;
-      position: absolute;
-      background: $uni-color-primary;
-    }
-  }
-
-  .icon-xingxing {
-    position: relative;
-    z-index: 1;
-    font-size: 24rpx;
-    margin-left: 2rpx;
-    margin-right: 10rpx;
-    color: #fff;
-    line-height: 1;
-  }
-
-  .tit {
-    font-size: $font-base;
-    margin-left: 10rpx;
-  }
-
-  .icon-bangzhu1 {
-    padding: 10rpx;
-    font-size: 30rpx;
-    line-height: 1;
-  }
-
-  .share-btn {
-    flex: 1;
-    text-align: right;
-    font-size: $font-sm;
-    color: $uni-color-primary;
-  }
-
-  .icon-you {
-    font-size: $font-sm;
-    margin-left: 4rpx;
-    color: $uni-color-primary;
   }
 }
 
@@ -1077,6 +1127,11 @@ page {
 
     .selected-text {
       margin-right: 10rpx;
+
+      &.primary {
+        color: $uni-color-primary;
+        font-weight: 500;
+      }
     }
   }
 
@@ -1497,9 +1552,8 @@ page {
     height: 76rpx;
     border-radius: 100px;
     overflow: hidden;
-    box-shadow: 0 20rpx 40rpx -16rpx #fa436a;
-    box-shadow: 1px 2px 5px rgba(219, 63, 96, 0.4);
-    background: linear-gradient(to right, #ffac30, #fa436a, #f56c6c);
+    box-shadow: 0 8rpx 20rpx rgba(22, 93, 255, 0.28);
+    background: linear-gradient(to right, #3B82F6, #165DFF);
     margin-left: 20rpx;
     position: relative;
 
@@ -1511,7 +1565,7 @@ page {
       transform: translateY(-50%);
       height: 28rpx;
       width: 0;
-      border-right: 1px solid rgba(255, 255, 255, 0.5);
+      border-right: 1px solid rgba(255, 255, 255, 0.45);
     }
 
     .action-btn {
@@ -1524,132 +1578,202 @@ page {
       padding: 0;
       border-radius: 0;
       background: transparent;
+      color: #fff;
     }
   }
 }
 
-/* 优惠券面板 */
-.mask {
-  display: flex;
-  align-items: flex-end;
-  position: fixed;
-  left: 0;
-  top: var(--window-top);
-  bottom: 0;
-  width: 100%;
-  background: rgba(0, 0, 0, 0);
-  z-index: 9995;
-  transition: 0.3s;
-
-  .mask-content {
-    width: 100%;
-    min-height: 30vh;
-    max-height: 70vh;
-    background: #f3f3f3;
-    transform: translateY(100%);
-    transition: 0.3s;
-    overflow-y: scroll;
-  }
-
-  &.none {
-    display: none;
-  }
-
-  &.show {
-    background: rgba(0, 0, 0, 0.4);
-
-    .mask-content {
-      transform: translateY(0);
-    }
-  }
-}
-
-/* 优惠券列表 */
-.coupon-item {
+/* 多SKU批量采购弹窗样式 */
+.batch-layer {
+  max-height: 82vh;
   display: flex;
   flex-direction: column;
-  margin: 20rpx 24rpx;
-  background: #fff;
+  padding-bottom: calc(20rpx + env(safe-area-inset-bottom)) !important;
 
-  .con {
-    display: flex;
-    align-items: center;
-    position: relative;
-    height: 120rpx;
-    padding: 0 30rpx;
-
-    &:after {
-      position: absolute;
-      left: 0;
-      bottom: 0;
-      content: '';
-      width: 100%;
-      height: 0;
-      border-bottom: 1px dashed #f3f3f3;
-      transform: scaleY(50%);
-    }
-  }
-
-  .left {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    flex: 1;
-    overflow: hidden;
-    height: 100rpx;
-  }
-
-  .title {
-    font-size: 32rpx;
+  .batch-title {
+    font-size: 28rpx;
+    font-weight: 600;
     color: $font-color-dark;
-    margin-bottom: 10rpx;
+    max-width: 440rpx;
+    margin-bottom: 6rpx;
   }
 
-  .time {
-    font-size: 24rpx;
-    color: $font-color-light;
+  .ladder-badge {
+    margin-left: 10rpx;
+    padding: 2rpx 10rpx;
+    font-size: 20rpx;
+    color: #165DFF;
+    background: #E8F2FF;
+    border-radius: 6rpx;
+    font-weight: 500;
+  }
+}
+
+.modal-ladder-bar {
+  margin-top: 18rpx;
+  padding: 12rpx 18rpx;
+  background: #F4F7FC;
+  border-radius: 8rpx;
+  display: flex;
+  align-items: center;
+  font-size: 22rpx;
+
+  .bar-label {
+    color: #0F294A;
+    font-weight: 600;
   }
 
-  .right {
+  .bar-info {
+    color: #D97706;
+    flex: 1;
+
+    &.hit {
+      color: #10B981;
+      font-weight: 500;
+    }
+  }
+}
+
+.batch-sku-scroll {
+  max-height: 46vh;
+  margin-top: 16rpx;
+}
+
+.batch-sku-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #EBEEF5;
+  gap: 16rpx;
+
+  .sku-info {
+    flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    font-size: 26rpx;
-    color: $font-color-base;
-    height: 100rpx;
+    gap: 6rpx;
   }
 
-  .price {
-    font-size: 44rpx;
-    color: $base-color;
+  .sku-name {
+    font-size: 26rpx;
+    font-weight: 500;
+    color: #1F2937;
+    word-break: break-all;
+  }
 
-    &:before {
-      content: '￥';
-      font-size: 34rpx;
+  .sku-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14rpx;
+    font-size: 22rpx;
+    color: #86909C;
+  }
+
+  .sku-price {
+    font-size: 26rpx;
+    font-weight: 700;
+    color: #165DFF;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sku-qty-ctrl {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10rpx;
+    flex-shrink: 0;
+  }
+
+  .qty-stepper {
+    display: flex;
+    align-items: center;
+    background: #F4F6F9;
+    border: 1rpx solid #DCE1E6;
+    border-radius: 8rpx;
+    overflow: hidden;
+
+    .step-btn {
+      width: 56rpx;
+      height: 54rpx;
+      line-height: 52rpx;
+      text-align: center;
+      font-size: 32rpx;
+      color: #303133;
+      background: #EEF2F6;
+    }
+
+    .step-input {
+      width: 110rpx;
+      height: 54rpx;
+      text-align: center;
+      font-size: 26rpx;
+      color: #1F2937;
+      background: #fff;
+      font-variant-numeric: tabular-nums;
     }
   }
 
-  .tips {
-    font-size: 24rpx;
-    color: $font-color-light;
-    line-height: 60rpx;
-    padding-left: 30rpx;
+  .quick-adds {
+    display: flex;
+    gap: 8rpx;
+
+    .quick-tag {
+      padding: 4rpx 12rpx;
+      font-size: 20rpx;
+      color: #165DFF;
+      background: #E8F2FF;
+      border-radius: 6rpx;
+    }
+  }
+}
+
+.batch-footer {
+  padding-top: 20rpx;
+  border-top: 1rpx solid #EBEEF5;
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+
+  .batch-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+
+    .summary-count {
+      font-size: 24rpx;
+      color: #606266;
+    }
+
+    .summary-amount {
+      font-size: 30rpx;
+      font-weight: 700;
+      color: #165DFF;
+      font-variant-numeric: tabular-nums;
+    }
   }
 
-  .circle {
-    position: absolute;
-    left: -6rpx;
-    bottom: -10rpx;
-    z-index: 10;
-    width: 20rpx;
-    height: 20rpx;
-    background: #f3f3f3;
-    border-radius: 100px;
+  .batch-btns {
+    display: flex;
+    gap: 20rpx;
 
-    &.r {
-      left: auto;
-      right: -6rpx;
+    .batch-btn {
+      flex: 1;
+      height: 76rpx;
+      line-height: 76rpx;
+      font-size: 28rpx;
+      border-radius: 12rpx;
+      margin: 0;
+
+      &.secondary {
+        background: #E8F2FF;
+        color: #165DFF;
+      }
+
+      &.primary {
+        background: #165DFF;
+        color: #fff;
+      }
     }
   }
 }
@@ -1674,7 +1798,7 @@ page {
 }
 
 .attr-content .item-list text.selected {
-  background: #fbebee;
-  color: #e43a55;
+  background: #E8F2FF;
+  color: #165DFF;
 }
 </style>

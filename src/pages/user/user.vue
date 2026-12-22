@@ -1,33 +1,35 @@
 <template>
   <view class="container">
     <view class="user-section">
-    <!-- 渐变背景，替代外部图片依赖 -->
-    <!-- #ifdef MP -->
-    <view class="mp-nav-btns">
-      <text class="yticon icon-shezhi nav-btn" @click="handleNavTo('/pages/set/set')"></text>
-      <text class="yticon icon-icon-- nav-btn" @click="handleNavToNotice"></text>
-    </view>
-    <!-- #endif -->
-    <view class="user-info-box">
-      <view class="portrait-box">
-        <image class="portrait" :src="memberInfo?.icon || '/static/missing-face.png'"></image>
+      <!-- 右上角：只保留消息通知，移除重复的设置入口 -->
+      <!-- #ifdef MP -->
+      <view class="mp-nav-btns">
+        <text class="yticon icon-naozhong nav-btn" @click="handleNavToNotice"></text>
       </view>
-      <view class="info-box">
-        <text class="username">{{ memberInfo?.nickname || memberInfo?.username || '游客' }}</text>
-        <text class="user-sub" v-if="memberInfo">欢迎回来 · Mall 商城</text>
-        <text class="user-sub" v-else>登录后享受专属权益</text>
+      <!-- #endif -->
+
+      <view class="user-info-box">
+        <view class="portrait-box">
+          <image class="portrait" :src="memberInfo?.icon || '/static/missing-face.png'"></image>
+        </view>
+        <view class="info-box">
+          <text class="username">{{ memberInfo?.nickname || memberInfo?.username || '未登录采购员' }}</text>
+          <text class="user-sub" v-if="memberInfo">企业采购工作台 · 批量直采</text>
+          <text class="user-sub" v-else>登录后发起企业采购与开票</text>
+        </view>
+      </view>
+
+      <!-- 企业直采通道：语义修正，按钮改为「开通权益」，不绑整卡跳转 -->
+      <view class="vip-card-box">
+        <view class="b-btn" @click="handleOpenVip">立即开通</view>
+        <view class="tit">
+          <text class="yticon icon-iLinkapp-"></text>
+          企业直采通道
+        </view>
+        <text class="e-m">B2B 批量采购工作台</text>
+        <text class="e-b">支持多规格批量下单、阶梯批价、专票及对公银行转账。</text>
       </view>
     </view>
-    <view class="vip-card-box">
-      <view class="b-btn">立即开通</view>
-      <view class="tit">
-        <text class="yticon icon-iLinkapp-"></text>
-        黄金会员
-      </view>
-      <text class="e-m">Mall 移动端商城</text>
-      <text class="e-b">黄金及以上会员可享受会员价优惠商品。</text>
-    </view>
-  </view>
 
     <view
       class="cover-container"
@@ -38,21 +40,23 @@
     >
       <image class="arc" src="/static/arc.png"></image>
 
+      <!-- 数字看板：改为待结算 / 待验收 / 已收藏 真实数据 -->
       <view class="tj-sction">
-        <view class="tj-item">
-          <text class="num">{{ memberInfo?.integration || '暂无' }}</text>
-          <text>积分</text>
+        <view class="tj-item" @click="handleNavTo('/pages/order/order?state=1')">
+          <text class="num">{{ pendingPayCount ?? '-' }}</text>
+          <text>待结算</text>
         </view>
-        <view class="tj-item">
-          <text class="num">{{ memberInfo?.growth || '暂无' }}</text>
-          <text>成长值</text>
+        <view class="tj-item" @click="handleNavTo('/pages/order/order?state=2')">
+          <text class="num">{{ pendingReceiveCount ?? '-' }}</text>
+          <text>待验收</text>
         </view>
-        <view class="tj-item" @click="handleNavTo('/pages/coupon/couponList')">
-          <text class="num">{{ couponCount || '暂无' }}</text>
-          <text>优惠券</text>
+        <view class="tj-item" @click="handleNavTo('/pages/user/productCollection')">
+          <text class="num">{{ couponCount ?? '-' }}</text>
+          <text>已收藏</text>
         </view>
       </view>
-      <!-- 订单 -->
+
+      <!-- 采购订单状态导航 -->
       <view class="order-section">
         <view
           class="order-item"
@@ -61,7 +65,7 @@
           :hover-stay-time="50"
         >
           <text class="yticon icon-shouye"></text>
-          <text>全部订单</text>
+          <text>全部采购</text>
         </view>
         <view
           class="order-item"
@@ -70,7 +74,7 @@
           :hover-stay-time="50"
         >
           <text class="yticon icon-daifukuan"></text>
-          <text>待付款</text>
+          <text>待结算</text>
         </view>
         <view
           class="order-item"
@@ -79,44 +83,50 @@
           :hover-stay-time="50"
         >
           <text class="yticon icon-yishouhuo"></text>
-          <text>待收货</text>
+          <text>待验收</text>
         </view>
-        <view class="order-item" hover-class="common-hover" :hover-stay-time="50">
+        <view
+          class="order-item"
+          @click="handleNavTo('/pages/order/order?state=3')"
+          hover-class="common-hover"
+          :hover-stay-time="50"
+        >
           <text class="yticon icon-shouhoutuikuan"></text>
-          <text>退款/售后</text>
+          <text>已完成</text>
         </view>
       </view>
-      <!-- 浏览历史 -->
+
+      <!-- 常用采购工具菜单 -->
       <view class="history-section icon">
         <mix-list-cell
           icon="icon-dizhi"
-          iconColor="#5fcda2"
-          title="地址管理"
+          iconColor="#165DFF"
+          title="收货仓库/地址管理"
           @eventClick="handleNavTo('/pages/address/address')"
         ></mix-list-cell>
         <mix-list-cell
           icon="icon-lishijilu"
-          iconColor="#e07472"
-          title="我的足迹"
+          iconColor="#3B82F6"
+          title="浏览足迹"
           @eventClick="handleNavTo('/pages/user/readHistory')"
         ></mix-list-cell>
         <mix-list-cell
           icon="icon-shoucang"
-          iconColor="#5fcda2"
-          title="我的关注"
+          iconColor="#10B981"
+          title="关注供应商"
           @eventClick="handleNavTo('/pages/user/brandAttention')"
         ></mix-list-cell>
         <mix-list-cell
           icon="icon-shoucang_xuanzhongzhuangtai"
-          iconColor="#54b4ef"
-          title="我的收藏"
+          iconColor="#0EA5E9"
+          title="常采商品收藏"
           @eventClick="handleNavTo('/pages/user/productCollection')"
         ></mix-list-cell>
-        <mix-list-cell icon="icon-pingjia" iconColor="#ee883b" title="我的评价"></mix-list-cell>
+        <!-- 系统设置：右上角已无重复入口，此处保留唯一入口 -->
         <mix-list-cell
           icon="icon-shezhi1"
-          iconColor="#e07472"
-          title="设置"
+          iconColor="#64748B"
+          title="系统设置"
           border=""
           @eventClick="handleNavTo('/pages/set/set')"
         ></mix-list-cell>
@@ -129,7 +139,8 @@
 import { ref, computed } from 'vue'
 import { onShow, onNavigationBarButtonTap } from '@dcloudio/uni-app'
 import { useMemberStore } from '@/stores/member'
-import { getMemberCouponListAPI } from '@/apis/coupon'
+import { getOrderListAPI } from '@/apis/order'
+import { fetchProductCollectionListAPI } from '@/apis/memberProductCollection'
 import mixListCell from '@/components/mix-list-cell.vue'
 
 // ===== Store 相关 =====
@@ -141,9 +152,11 @@ const hasLogin = computed(() => !!memberStore.memberInfo)
 const memberInfo = computed(() => memberStore.memberInfo)
 
 // ===== 页面数据 =====
-// 优惠券数量
-const couponCount = ref<number | null>(null)
-// 遮罩层变换样式
+// 数字看板数据
+const pendingPayCount = ref<number | null>(null)     // 待结算
+const pendingReceiveCount = ref<number | null>(null)  // 待验收
+const couponCount = ref<number | null>(null)          // 已收藏
+// 遗罩层变换样式
 const coverTransform = ref('translateY(0px)')
 // 遮罩层过渡动画
 const coverTransition = ref('0s')
@@ -154,30 +167,49 @@ let startY = 0
 // 触摸移动Y坐标
 let moveY = 0
 // 页面是否在顶部
-let pageAtTop = true
+const pageAtTop = true
 
-// ===== 数据加载 =====
-// 加载优惠券数据
-const loadData = async () => {
-  if (hasLogin.value) {
-    try {
-      const res = await getMemberCouponListAPI(0)
-      const list = res.data
-      if (list && list.length > 0) {
-        couponCount.value = list.length
-      }
-    } catch {
-      couponCount.value = null
+// 跳转采购清单Tab
+const handleSwitchToCart = () => {
+  uni.switchTab({
+    url: '/pages/cart/cart',
+  })
+}
+
+// 开通企业直采会员
+const handleOpenVip = () => {
+  uni.showToast({
+    title: '企业会员开通功能即将上线',
+    icon: 'none',
+    duration: 2000,
+  })
+}
+
+// 加载看板数据
+const loadBadgeData = async () => {
+  if (!hasLogin.value) return
+  try {
+    const [payRes, receiveRes, collectRes] = await Promise.allSettled([
+      getOrderListAPI({ status: 1, pageNum: 1, pageSize: 1 }),
+      getOrderListAPI({ status: 2, pageNum: 1, pageSize: 1 }),
+      fetchProductCollectionListAPI({ pageNum: 1, pageSize: 1 }),
+    ])
+    if (payRes.status === 'fulfilled') {
+      pendingPayCount.value = payRes.value?.data?.total ?? 0
     }
-  } else {
-    couponCount.value = null
+    if (receiveRes.status === 'fulfilled') {
+      pendingReceiveCount.value = receiveRes.value?.data?.total ?? 0
+    }
+    if (collectRes.status === 'fulfilled') {
+      couponCount.value = (collectRes.value?.data as any)?.total ?? 0
+    }
+  } catch {
+    // 静默失败，显示 '-'
   }
 }
 
-// ===== 生命周期 =====
-// 页面显示时加载数据
 onShow(() => {
-  loadData()
+  loadBadgeData()
 })
 
 // 导航栏按钮点击事件
@@ -274,44 +306,53 @@ const handleCoverTouchend = () => {
 }
 
 .user-section {
-  height: 520rpx;
-  padding: 100rpx 30rpx 0;
+  /* 缩短顶部高度，头像区块往上移 */
+  height: 420rpx;
+  padding: 60rpx 30rpx 0;
   position: relative;
-  background: linear-gradient(160deg, #E8402A 0%, #c0321f 60%, #2c2c2c 100%);
+  background: linear-gradient(160deg, #165DFF 0%, #0F3B8F 60%, #0B1F3A 100%);
 
   .mp-nav-btns {
     position: absolute;
-    top: 60rpx;
+    top: 50rpx;
     right: 30rpx;
     z-index: 10;
     display: flex;
     align-items: center;
-    gap: 30rpx;
+    gap: 20rpx;
 
+    /* 消息图标：换用醒麟/金钉图标，加圆圈背景增强可视性 */
     .nav-btn {
-      font-size: 48rpx;
-      color: rgba(255,255,255,0.9);
+      width: 64rpx;
+      height: 64rpx;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36rpx;
+      color: rgba(255, 255, 255, 0.95);
     }
   }
 }
 
 .user-info-box {
-  height: 180rpx;
+  height: 150rpx;
   display: flex;
   align-items: center;
   position: relative;
   z-index: 1;
 
   .portrait {
-    width: 130rpx;
-    height: 130rpx;
+    width: 110rpx;
+    height: 110rpx;
     border: 4rpx solid rgba(255,255,255,0.8);
     border-radius: 50%;
     box-shadow: 0 4rpx 20rpx rgba(0,0,0,0.2);
   }
 
   .username {
-    font-size: 38rpx;
+    font-size: 36rpx;
     font-weight: 600;
     color: #fff;
     margin-left: 24rpx;
@@ -321,7 +362,7 @@ const handleCoverTouchend = () => {
     font-size: 24rpx;
     color: rgba(255,255,255,0.7);
     margin-left: 24rpx;
-    margin-top: 8rpx;
+    margin-top: 6rpx;
     display: block;
   }
 }
@@ -329,40 +370,42 @@ const handleCoverTouchend = () => {
 .vip-card-box {
   display: flex;
   flex-direction: column;
-  color: #f7d680;
-  height: 240rpx;
-  background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0.05) 100%);
-  border: 1rpx solid rgba(255,255,255,0.2);
+  color: #e0ecff;
+  /* 稍减卡片高度，配合头部缩短 */
+  height: 196rpx;
+  background: linear-gradient(135deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.06) 100%);
+  border: 1rpx solid rgba(255,255,255,0.22);
   border-radius: 24rpx;
   overflow: hidden;
   position: relative;
-  padding: 24rpx 28rpx;
+  padding: 20rpx 28rpx;
   backdrop-filter: blur(10px);
 
+  /* 开通按钮：语义为开通企业直采会员权益 */
   .b-btn {
     position: absolute;
     right: 24rpx;
     top: 20rpx;
-    width: 132rpx;
+    width: 140rpx;
     height: 44rpx;
     text-align: center;
     line-height: 44rpx;
     font-size: 24rpx;
-    color: #36343c;
+    color: #0F294A;
     border-radius: 999rpx;
-    background: linear-gradient(to right, #f9e6af, #ffd465);
+    background: linear-gradient(to right, #E8F2FF, #FFFFFF);
     z-index: 1;
     font-weight: 600;
   }
 
   .tit {
     font-size: 30rpx;
-    color: #f7d680;
+    color: #FFFFFF;
     margin-bottom: 20rpx;
     font-weight: 600;
 
     .yticon {
-      color: #f6e5a3;
+      color: #93C5FD;
       margin-right: 16rpx;
     }
   }
@@ -382,7 +425,8 @@ const handleCoverTouchend = () => {
 
 .cover-container {
   background: $page-color-base;
-  margin-top: -150rpx;
+  /* cover 跟随头部缩短一起应调 */
+  margin-top: -120rpx;
   padding: 0 24rpx;
   position: relative;
   padding-bottom: 20rpx;

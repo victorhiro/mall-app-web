@@ -4,17 +4,23 @@
     <view v-if="!hasLogin || empty === true" class="empty">
       <image src="/static/emptyCart.jpg" mode="aspectFit"></image>
       <view v-if="hasLogin" class="empty-tips">
-        空空如也
-        <navigator class="navigator" url="../index/index" open-type="switchTab"
-          >随便逛逛></navigator
+        采购清单暂无物料
+        <navigator class="navigator" url="../category/category" open-type="switchTab"
+          >前往选品目录 ›</navigator
         >
       </view>
       <view v-else class="empty-tips">
-        空空如也
-        <view class="navigator" @click="handleNavToLogin">去登陆</view>
+        请登录后查看企业采购单
+        <view class="navigator" @click="handleNavToLogin">立即登录</view>
       </view>
     </view>
     <view v-else>
+      <!-- 顶部采购概览提示 -->
+      <view class="cart-banner">
+        <text class="banner-title">企业采购清单</text>
+        <text class="banner-sub">支持大批量直接输入，同商品混批自动匹配阶梯价</text>
+      </view>
+
       <!-- 列表 -->
       <view class="cart-list">
         <block v-for="(item, index) in cartList" :key="item.id">
@@ -36,17 +42,43 @@
             </view>
             <view class="item-right" @click="handleNavToProductDetail(item.productId)">
               <text class="clamp title">{{ item.productName }}</text>
-              <text class="clamp attr">{{ item.spDataStr }}</text>
-              <text class="price">¥{{ item.price }}</text>
-              <uni-number-box
-                class="step"
-                :min="1"
-                :max="100"
-                :value="item.quantity"
-                :index="index"
-                @eventChange="handleNumberChange"
-                @click.stop
-              ></uni-number-box>
+              <text class="clamp attr">{{ item.spDataStr || '标准规格' }}</text>
+              <text class="clamp sku-code" v-if="item.productSkuCode">
+                SKU: {{ item.productSkuCode }}
+              </text>
+
+              <view class="price-row">
+                <text class="price">¥{{ getItemPricing(item).unitPrice }}</text>
+                <text
+                  class="base-price"
+                  v-if="getItemPricing(item).isLadderActive && getItemPricing(item).unitPrice < item.price"
+                >
+                  ¥{{ item.price }}
+                </text>
+                <text class="ladder-tag" v-if="getItemPricing(item).isLadderActive">
+                  {{ getItemPricing(item).discountLabel || '阶梯价' }}
+                </text>
+              </view>
+
+              <text class="ladder-hint" v-if="getItemPricing(item).nextTierTip">
+                {{ getItemPricing(item).nextTierTip }}
+              </text>
+
+              <view class="qty-row" @click.stop>
+                <uni-number-box
+                  class="step"
+                  :min="1"
+                  :max="999999"
+                  :value="item.quantity"
+                  :index="index"
+                  @eventChange="handleNumberChange"
+                ></uni-number-box>
+                <view class="quick-adds">
+                  <text class="quick-btn" @click.stop="handleQuickAdd(index, 10)">+10</text>
+                  <text class="quick-btn" @click.stop="handleQuickAdd(index, 50)">+50</text>
+                  <text class="quick-btn" @click.stop="handleQuickAdd(index, 100)">+100</text>
+                </view>
+              </view>
             </view>
             <text class="del-btn yticon icon-fork" @click.stop="handleDeleteCartItem(index)"></text>
           </view>
@@ -63,11 +95,12 @@
           <view class="clear-btn" :class="{ show: allChecked }" @click="handleClearCart">清空</view>
         </view>
         <view class="total-box">
-          <text class="price">¥{{ totalPrice }}元</text>
+          <text class="price">¥{{ totalPrice.toFixed(2) }}</text>
+          <text class="total-sub">已选 {{ selectedSkuCount }} 项 · 共 {{ totalQuantity }} 件</text>
         </view>
-        <button type="primary" class="no-border confirm-btn" @click="handleCreateOrder"
-          >去结算</button
-        >
+        <button type="primary" class="no-border confirm-btn" @click="handleCreateOrder">
+          去确认订单
+        </button>
       </view>
     </view>
   </view>
@@ -78,7 +111,10 @@ import { ref, computed, watch } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { useMemberStore } from '@/stores/member'
 import { getCartListAPI, deleteCartAPI, updateCartQuantityAPI, clearCartAPI } from '@/apis/cart'
+import { getProductDetailAPI } from '@/apis/product'
 import type { CartItem } from '@/types/cart'
+import type { PmsProductLadder } from '@/types/product'
+import { calcLadderUnitPrice } from '@/utils/procurement'
 import uniNumberBox from '@/components/uni-number-box.vue'
 
 // ===== Store 相关 =====
@@ -90,13 +126,39 @@ const hasLogin = computed(() => !!memberStore.memberInfo)
 // ===== 页面数据 =====
 // 购物车中商品总价
 const totalPrice = ref(0)
+// 选中商品总件数
+const totalQuantity = ref(0)
+// 选中SKU种数
+const selectedSkuCount = ref(0)
 // 购物车中商品是否全部选中
 const allChecked = ref(false)
 // 购物车中商品是否为空
 const empty = ref(false)
 // 购物车中商品列表
 const cartList = ref<CartItem[]>([])
+// 各商品阶梯价规则缓存
+const productLadderMap = ref<Record<number, PmsProductLadder[]>>({})
 // ===== 数据加载 =====
+// 拉取商品阶梯价规则
+const loadProductLadders = async (list: CartItem[]) => {
+  const uniqueIds = Array.from(new Set(list.map((i) => i.productId))).filter(
+    (id) => !(id in productLadderMap.value),
+  )
+  if (uniqueIds.length === 0) return
+
+  await Promise.all(
+    uniqueIds.map(async (productId) => {
+      try {
+        const res = await getProductDetailAPI(productId)
+        productLadderMap.value[productId] = res.data?.productLadderList || []
+      } catch {
+        productLadderMap.value[productId] = []
+      }
+    }),
+  )
+  calcTotal()
+}
+
 // 加载购物车数据
 const loadData = async () => {
   if (!hasLogin.value) {
@@ -108,20 +170,25 @@ const loadData = async () => {
     cartList.value = list.map((item) => {
       item.checked = true
       item.loaded = 'loaded'
-      const spDataArr = JSON.parse(item.productAttr)
-      let spDataStr = ''
-      for (const attr of spDataArr) {
-        spDataStr += attr.key
-        spDataStr += ':'
-        spDataStr += attr.value
-        spDataStr += ';'
+      try {
+        const spDataArr = JSON.parse(item.productAttr)
+        let spDataStr = ''
+        for (const attr of spDataArr) {
+          spDataStr += attr.key
+          spDataStr += ':'
+          spDataStr += attr.value
+          spDataStr += '; '
+        }
+        item.spDataStr = spDataStr.trim()
+      } catch {
+        item.spDataStr = item.productAttr || ''
       }
-      item.spDataStr = spDataStr
       return item
     })
     calcTotal()
+    loadProductLadders(cartList.value)
   } catch (e) {
-    console.error('加载购物车失败', e)
+    console.error('加载采购清单失败', e)
   }
 }
 
@@ -243,6 +310,28 @@ const handleCreateOrder = () => {
   })
 }
 
+// 快捷增量加购
+const handleQuickAdd = async (index: number, delta: number) => {
+  const cartItem = cartList.value[index]
+  if (!cartItem) return
+  const nextQty = Math.min(999999, (cartItem.quantity || 1) + delta)
+  await handleNumberChange({ index, number: nextQty })
+}
+
+// 计算同商品跨SKU累计数量（用于阶梯价联动）
+const getProductGroupQuantity = (productId: number) => {
+  return cartList.value
+    .filter((i) => i.productId === productId && i.checked !== false)
+    .reduce((sum, i) => sum + (i.quantity || 0), 0)
+}
+
+// 获取单条购物车记录的阶梯价格信息
+const getItemPricing = (item: CartItem) => {
+  const ladders = productLadderMap.value[item.productId] || []
+  const groupQty = getProductGroupQuantity(item.productId) || item.quantity || 1
+  return calcLadderUnitPrice(item.price || 0, groupQty, ladders)
+}
+
 // ===== 其他方法 =====
 // 计算商品总价
 const calcTotal = () => {
@@ -250,20 +339,28 @@ const calcTotal = () => {
   if (list.length === 0) {
     empty.value = true
     totalPrice.value = 0
+    totalQuantity.value = 0
+    selectedSkuCount.value = 0
     return
   }
   let sum = 0
+  let qtySum = 0
+  let skuCount = 0
   let checked = true
   list.forEach((item) => {
-    const price = item.price || 0
     const quantity = item.quantity || 0
     if (item.checked === true) {
-      sum += price * quantity
+      const pricing = getItemPricing(item)
+      sum += pricing.unitPrice * quantity
+      qtySum += quantity
+      skuCount += 1
     } else if (checked === true) {
       checked = false
     }
   })
   allChecked.value = checked
+  totalQuantity.value = qtySum
+  selectedSkuCount.value = skuCount
   totalPrice.value = Number(sum.toFixed(2))
 }
 </script>
@@ -297,28 +394,49 @@ const calcTotal = () => {
       color: #c0c4cc;
 
       .navigator {
-        color: #fa436a;
+        color: #165DFF;
         margin-left: 16rpx;
       }
     }
   }
 }
 
+.cart-banner {
+  display: flex;
+  flex-direction: column;
+  padding: 20rpx 30rpx;
+  background: #F4F7FC;
+  border-bottom: 1rpx solid #DCE6F9;
+
+  .banner-title {
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #0F294A;
+  }
+
+  .banner-sub {
+    margin-top: 4rpx;
+    font-size: 22rpx;
+    color: #5C6B7E;
+  }
+}
+
 .cart-item {
   display: flex;
   position: relative;
-  padding: 30rpx 40rpx;
+  padding: 28rpx 30rpx;
+  background: #fff;
 
   .image-wrapper {
-    width: 230rpx;
-    height: 230rpx;
+    width: 200rpx;
+    height: 200rpx;
     flex-shrink: 0;
     position: relative;
 
     image {
       width: 100%;
       height: 100%;
-      border-radius: 8rpx;
+      border-radius: 10rpx;
     }
   }
 
@@ -341,26 +459,81 @@ const calcTotal = () => {
     flex: 1;
     overflow: hidden;
     position: relative;
-    padding-left: 30rpx;
+    padding-left: 24rpx;
 
-    .title,
-    .price {
-      font-size: 30rpx;
-      color: #303133;
+    .title {
+      font-size: 28rpx;
+      font-weight: 500;
+      color: #1F2937;
       height: 40rpx;
       line-height: 40rpx;
     }
 
     .attr {
-      font-size: 26rpx;
-      color: #909399;
-      height: 50rpx;
-      line-height: 50rpx;
+      font-size: 24rpx;
+      color: #6B7280;
+      height: 38rpx;
+      line-height: 38rpx;
     }
 
-    .price {
-      height: 50rpx;
-      line-height: 50rpx;
+    .sku-code {
+      font-size: 22rpx;
+      color: #86909C;
+      line-height: 32rpx;
+    }
+
+    .price-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10rpx;
+      margin-top: 6rpx;
+
+      .price {
+        font-size: 32rpx;
+        font-weight: 700;
+        color: #165DFF;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .base-price {
+        font-size: 22rpx;
+        color: #9CA3AF;
+        text-decoration: line-through;
+      }
+
+      .ladder-tag {
+        padding: 2rpx 10rpx;
+        font-size: 20rpx;
+        color: #165DFF;
+        background: #E8F2FF;
+        border-radius: 6rpx;
+      }
+    }
+
+    .ladder-hint {
+      font-size: 20rpx;
+      color: #D97706;
+      margin-top: 4rpx;
+    }
+
+    .qty-row {
+      margin-top: 12rpx;
+      display: flex;
+      flex-direction: column;
+      gap: 10rpx;
+    }
+
+    .quick-adds {
+      display: flex;
+      gap: 10rpx;
+
+      .quick-btn {
+        padding: 4rpx 14rpx;
+        font-size: 20rpx;
+        color: #165DFF;
+        background: #E8F2FF;
+        border-radius: 6rpx;
+      }
     }
   }
 
@@ -428,28 +601,36 @@ const calcTotal = () => {
     display: flex;
     flex-direction: column;
     text-align: right;
-    padding-right: 40rpx;
+    padding-right: 28rpx;
 
     .price {
       font-size: 32rpx;
-      color: #303133;
+      font-weight: 700;
+      color: #165DFF;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .total-sub {
+      font-size: 20rpx;
+      color: #86909C;
+      margin-top: 2rpx;
     }
   }
 
   .confirm-btn {
-    padding: 0 38rpx;
+    padding: 0 36rpx;
     margin: 0;
     border-radius: 100px;
     height: 76rpx;
     line-height: 76rpx;
-    font-size: 30rpx;
-    background: #fa436a;
-    box-shadow: 1px 2px 5px rgba(217, 60, 93, 0.72);
+    font-size: 28rpx;
+    background: #165DFF;
+    box-shadow: 0 6rpx 16rpx rgba(22, 93, 255, 0.35);
   }
 }
 
 .action-section .checkbox.checked,
 .cart-item .checkbox.checked {
-  color: #fa436a;
+  color: #165DFF;
 }
 </style>

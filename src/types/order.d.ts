@@ -125,9 +125,9 @@ export type ConfirmOrderResult = {
   memberIntegration: number
 }
 
-/** 创建订单请求参数（对应API文档 OrderParam） */
+/** 创建订单请求参数（对应API文档 OrderParam + B2B扩展字段） */
 export type OrderParam = {
-  /** 支付方式：0->未支付；1->支付宝；2->微信 */
+  /** 支付方式：0->未支付；1->支付宝；2->微信；3->对公银行转账 */
   payType: number
   /** 优惠券ID */
   couponId?: number
@@ -137,6 +137,18 @@ export type OrderParam = {
   memberReceiveAddressId?: number
   /** 使用的积分数 */
   useIntegration: number
+  /** 发票类型：0->不开发票；1->增值税普通发票；2->增值税专用发票 */
+  billType?: number
+  /** 发票抬头（企业名称） */
+  billHeader?: string
+  /** 发票内容（含税号及专票信息） */
+  billContent?: string
+  /** 收票人电话 */
+  billReceiverPhone?: string
+  /** 收票人邮箱 */
+  billReceiverEmail?: string
+  /** 采购订单备注 / 内部PO单号 */
+  note?: string
 }
 
 /** 生成订单返回结果（对应后端 OrderResult） */

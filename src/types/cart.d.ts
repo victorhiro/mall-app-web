@@ -1,3 +1,5 @@
+import type { PmsProductLadder } from './product'
+
 /**
  * 购物车项
  * 对应后端 OmsCartItem 类型
@@ -45,4 +47,6 @@ export type CartItem = {
   loaded?: string
   /** 前端扩展字段：属性文字 */
   spDataStr?: string
+  /** 前端扩展字段：阶梯价格配置 */
+  productLadderList?: PmsProductLadder[]
 }

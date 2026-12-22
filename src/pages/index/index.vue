@@ -33,32 +33,32 @@
       </view>
     </view>
 
-    <!-- 头部功能区 -->
+    <!-- 采购工作台快捷入口 -->
     <view class="cate-section">
-      <view class="cate-item" @click="handleNavToTopicPage">
+      <view class="cate-item" @click="handleNavToTab('/pages/category/category')">
         <image src="/static/temp/c3.png"></image>
-        <text>专题</text>
+        <text>采购目录</text>
       </view>
-      <view class="cate-item" @click="handleNavToTopicPage">
+      <view class="cate-item" @click="handleNavToTab('/pages/cart/cart')">
         <image src="/static/temp/c5.png"></image>
-        <text>话题</text>
+        <text>采购清单</text>
+      </view>
+      <view class="cate-item" @click="handleNavToOrderList">
+        <image src="/static/temp/c6.png"></image>
+        <text>采购订单</text>
       </view>
       <view class="cate-item" @click="handleNavToRecommendBrandPage">
-        <image src="/static/temp/c6.png"></image>
-        <text>优选</text>
-      </view>
-      <view class="cate-item" @click="handleNavToHotProductListPage">
         <image src="/static/temp/c7.png"></image>
-        <text>特惠</text>
+        <text>认证厂商</text>
       </view>
     </view>
 
-    <!-- 品牌制造商直供 -->
+    <!-- 源头工厂直供 -->
     <view class="f-header m-t" @click="handleNavToRecommendBrandPage">
       <image src="/static/icon_home_brand.png"></image>
       <view class="tit-box">
-        <text class="tit">品牌制造商直供</text>
-        <text class="tit2">工厂直达消费者，剔除品牌溢价</text>
+        <text class="tit">源头工厂直供</text>
+        <text class="tit2">资质工厂直采 · 降低企业采购成本</text>
       </view>
       <text class="yticon icon-you"></text>
     </view>
@@ -73,53 +73,16 @@
           <image :src="item.logo" mode="aspectFit"></image>
         </view>
         <text class="title clamp">{{ item.name }}</text>
-        <text class="title2">商品数量：{{ item.productCount }}</text>
+        <text class="title2">在供SKU：{{ item.productCount }}</text>
       </view>
     </view>
 
-    <!-- 秒杀专区 -->
-    <view class="f-header m-t" v-if="homeFlashPromotion">
-      <image src="/static/icon_flash_promotion.png"></image>
-      <view class="tit-box">
-        <text class="tit">秒杀专区</text>
-        <text class="tit2">下一场 {{ formatTime(homeFlashPromotion?.nextStartTime) }} 开始</text>
-      </view>
-      <view class="tit-box">
-        <text class="tit2" style="text-align: right">本场结束剩余：</text>
-        <view style="text-align: right">
-          <text class="hour timer">{{ cutDownTime.endHour }}</text>
-          <text>:</text>
-          <text class="minute timer">{{ cutDownTime.endMinute }}</text>
-          <text>:</text>
-          <text class="second timer">{{ cutDownTime.endSecond }}</text>
-        </view>
-      </view>
-    </view>
-    <view class="guess-section" v-if="homeFlashPromotion">
-      <view
-        v-for="(item, index) in homeFlashPromotion.productList"
-        :key="index"
-        class="guess-item"
-        @click="handleNavToDetailPage(item)"
-      >
-        <view class="image-wrapper">
-          <image :src="item.pic" mode="aspectFill"></image>
-        </view>
-        <text class="title clamp">{{ item.name }}</text>
-        <text class="title2 clamp">{{ item.subTitle }}</text>
-        <view class="price-row">
-          <text class="price-unit">¥</text>
-          <text class="price">{{ item.flashPromotionPrice || item.price }}</text>
-        </view>
-      </view>
-    </view>
-
-    <!-- 新鲜好物 -->
+    <!-- 新品采购目录 -->
     <view class="f-header m-t" @click="handleNavToNewProductListPage">
       <image src="/static/icon_new_product.png"></image>
       <view class="tit-box">
-        <text class="tit">新鲜好物</text>
-        <text class="tit2">为你寻觅世间好物</text>
+        <text class="tit">新品采购目录</text>
+        <text class="tit2">近期上架企业采购标准物料</text>
       </view>
       <text class="yticon icon-you"></text>
     </view>
@@ -144,12 +107,12 @@
       </scroll-view>
     </view>
 
-    <!-- 人气推荐楼层 -->
+    <!-- 常采热销 -->
     <view class="f-header m-t" @click="handleNavToHotProductListPage">
       <image src="/static/icon_hot_product.png"></image>
       <view class="tit-box">
-        <text class="tit">人气推荐</text>
-        <text class="tit2">大家都赞不绝口的</text>
+        <text class="tit">常采热销</text>
+        <text class="tit2">企业高频复购与大宗集采推荐</text>
       </view>
       <text class="yticon icon-you"></text>
     </view>
@@ -175,12 +138,12 @@
       </view>
     </view>
 
-    <!-- 猜你喜欢 -->
+    <!-- 采购推荐 -->
     <view class="f-header m-t">
       <image src="/static/icon_recommend_product.png"></image>
       <view class="tit-box">
-        <text class="tit">猜你喜欢</text>
-        <text class="tit2">你喜欢的都在这里了</text>
+        <text class="tit">采购推荐</text>
+        <text class="tit2">精选可开票标准采购商品</text>
       </view>
       <text class="yticon icon-you" v-show="false"></text>
     </view>
@@ -208,7 +171,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
 import {
   onLoad,
   onPullDownRefresh,
@@ -218,7 +181,7 @@ import {
   onNavigationBarSearchInputClicked,
 } from '@dcloudio/uni-app'
 import { getHomeContentAPI, getRecommendProductListAPI } from '@/apis/home'
-import type { SmsHomeAdvertise, HomeFlashPromotion } from '@/types/home'
+import type { SmsHomeAdvertise } from '@/types/home'
 import type { PmsProduct } from '@/types/product'
 import type { PmsBrand } from '@/types/brand'
 import type { PageParam } from '@/types/common'
@@ -226,8 +189,8 @@ import type { PageParam } from '@/types/common'
 // ===== 页面数据 =====
 // 标题栏背景色
 const titleNViewBackground = ref('')
-// 标题栏背景色列表
-const titleNViewBackgroundList = ['rgb(203, 87, 60)', 'rgb(205, 215, 218)']
+// 标题栏背景色列表（B2B 商务深蓝灰）
+const titleNViewBackgroundList = ['#0F294A', '#1E3A5F']
 // 轮播图当前索引
 const swiperCurrent = ref(0)
 // 轮播图长度
@@ -239,41 +202,18 @@ const isScrolled = ref(false)
 
 // 轮播广告
 const advertiseList = ref<SmsHomeAdvertise[]>([])
-// 品牌制造商直供
+// 源头厂商直供
 const brandList = ref<PmsBrand[]>([])
-// 秒杀专区
-const homeFlashPromotion = ref<HomeFlashPromotion | null>(null)
-// 新鲜好物
+// 新品采购目录
 const newProductList = ref<PmsProduct[]>([])
-// 人气推荐
+// 常采热销
 const hotProductList = ref<PmsProduct[]>([])
-// 猜你喜欢
+// 采购推荐
 const recommendProductList = ref<PmsProduct[]>([])
-// 猜你喜欢分页参数
+// 采购推荐分页参数
 const recommendPageParam = ref<PageParam>({
   pageNum: 1,
   pageSize: 4,
-})
-
-// ===== 计算属性 =====
-// 秒杀倒计时计算
-const cutDownTime = computed(() => {
-  if (!homeFlashPromotion.value?.endTime) {
-    return { endHour: '00', endMinute: '00', endSecond: '00' }
-  }
-  const endTime = new Date(homeFlashPromotion.value.endTime)
-  const now = new Date()
-  const endDateTime = new Date()
-  endDateTime.setHours(endTime.getHours())
-  endDateTime.setMinutes(endTime.getMinutes())
-  endDateTime.setSeconds(endTime.getSeconds())
-  const offsetTime = endDateTime.getTime() - now.getTime()
-  const endHour = String(Math.floor(offsetTime / (60 * 60 * 1000))).padStart(2, '0')
-  const offsetMinute = offsetTime % (60 * 60 * 1000)
-  const endMinute = String(Math.floor(offsetMinute / (60 * 1000))).padStart(2, '0')
-  const offsetSecond = offsetTime % (60 * 1000)
-  const endSecond = String(Math.floor(offsetSecond / 1000)).padStart(2, '0')
-  return { endHour, endMinute, endSecond }
 })
 
 // ===== 数据加载 =====
@@ -284,7 +224,6 @@ const loadData = async () => {
     const data = res.data
     advertiseList.value = data?.advertiseList || []
     brandList.value = data?.brandList || []
-    homeFlashPromotion.value = data?.homeFlashPromotion || null
     newProductList.value = data?.newProductList || []
     hotProductList.value = data?.hotProductList || []
     swiperLength.value = advertiseList.value.length
@@ -415,11 +354,15 @@ const handleNavToHotProductListPage = () => {
   })
 }
 
-// 跳转到专题页
-const handleNavToTopicPage = () => {
-  uni.showToast({
-    icon: 'none',
-    title: '功能开发中',
+// 跳转到Tab页
+const handleNavToTab = (url: string) => {
+  uni.switchTab({ url })
+}
+
+// 跳转到采购订单页
+const handleNavToOrderList = () => {
+  uni.navigateTo({
+    url: '/pages/order/order?state=0',
   })
 }
 
@@ -766,8 +709,8 @@ page {
     height: 88rpx;
     margin-bottom: 14rpx;
     border-radius: 50%;
-    opacity: 0.7;
-    box-shadow: 4rpx 4rpx 20rpx rgba(250, 67, 106, 0.3);
+    opacity: 0.85;
+    box-shadow: 4rpx 4rpx 20rpx rgba(22, 93, 255, 0.22);
   }
 }
 
